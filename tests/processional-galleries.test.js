@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import * as geom from '../src/core/geom.js';
+import {jungleMaterials} from '../src/core/jungle-materials.js';
+import {rng} from '../src/core/rng.js';
+import {L} from '../src/layout.js';
+import {GALLERY,galleryOpening,processionalGalleries} from '../src/world/processional-galleries.js';
+test('gallery bay is a real opening with supporting piers, not a painted doorway',()=>{
+ const ctx={THREE,geom,M:jungleMaterials(),L,rng,quality:'preview'};
+ const o=processionalGalleries(ctx);o.updateMatrixWorld(true);
+ const x=GALLERY.centerX+(0.5-GALLERY.bays/2)*GALLERY.width/GALLERY.bays;
+ const front=L.sanctuary.z+28+GALLERY.frontZ;
+ const ray=(xx,y)=>new THREE.Raycaster(new THREE.Vector3(xx,y,front+1),new THREE.Vector3(0,0,-1),0,3).intersectObject(o,true);
+ assert.equal(ray(x,2.5).length,0);
+ assert.ok(ray(x+GALLERY.width/GALLERY.bays/2,2.5).length>0);
+ assert.ok(ray(x,5.4).length>0);
+ assert.ok(galleryOpening(4.3)<galleryOpening(3.5));
+ assert.ok(GALLERY.centerX-GALLERY.width/2>7.8);
+});

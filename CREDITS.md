@@ -1,0 +1,2 @@
+# Credits
+Engineering foundation adapted from [Golden Temple](https://github.com/Leonxlnx/golden-temple), Leon Lin, MIT, commit 97fd9ec35ee5c0f02769addb4e35cb5e22f951dd. Adapted files: src/core/*.js, src/main.js, index.html, vite.config.js, tools/*.mjs and tools/lib/chrome.mjs. Original license retained in LICENSE. Original world, architecture, materials and camera designs created independently. No downloaded scene assets or music.

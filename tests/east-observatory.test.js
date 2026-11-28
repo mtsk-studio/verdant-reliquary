@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import * as geom from '../src/core/geom.js';
+import {jungleMaterials} from '../src/core/jungle-materials.js';
+import {rng} from '../src/core/rng.js';
+import {L,inBuildingFootprint} from '../src/layout.js';
+import {eastObservatory} from '../src/world/east-observatory.js';
+test('east observatory has a clear cardinal aperture, load-bearing corner and open meridian screen',()=>{
+ const ctx={THREE,geom,M:jungleMaterials(),L,rng,quality:'preview'},site=L.observatories.find(o=>o.id==='east'),o=eastObservatory(ctx,site);o.updateMatrixWorld(true);
+ const ray=(x,y,z,dist=5)=>new THREE.Raycaster(new THREE.Vector3(site.x+x,y,site.z+z),new THREE.Vector3(0,0,-1),0,dist).intersectObject(o,true);
+ assert.equal(ray(0,22.5,8).length,0);
+ assert.equal(ray(0,10.5,8,3.5).length,0);
+ assert.ok(ray(2.35,10.5,8,3.5).length>0);
+ assert.ok(ray(4.4,22.5,8).length>0);
+ assert.equal(ray(.75,34.4,3,6).length,0);
+ assert.ok(ray(2.3,33.5,3,6).length>0);
+ assert.ok(inBuildingFootprint(site.x,site.z+19));
+ const bounds=new THREE.Box3().setFromObject(o);assert.ok(bounds.max.y>36&&bounds.max.y<38);
+});

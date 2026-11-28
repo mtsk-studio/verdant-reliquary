@@ -1,34 +1,24 @@
-import {writeFile} from 'node:fs/promises';
-import {options,integer,value,output,execute} from './lib/cli.mjs';
-import {buildWorld} from '../src/core/world.js';
-import {cameraClearance,shotAt,shots,SHOT_SECONDS,SHOT_FRAMES,FPS} from '../src/shots.js';
+// CPU-only camera motion check: samples every shot at 60 fps and reports speed,
+// acceleration spikes (jerks) and angular speed of the view direction.
+// usage: node tools/camcheck.mjs
+import { evalShot, SHOTS, SHOT_DUR } from '../src/shots.js';
 
-await execute(async args=>{
-  const arg=options(args,{out:value,seed:value,quality:value,steps:value});
-  const steps=integer(arg.steps,'steps',2,5000,SHOT_FRAMES);
-  const world=await buildWorld({seed:arg.seed,quality:arg.quality||'draft'});
-  const reports=shots.map((shot,index)=>{
-    let clearance=Infinity,maxSpeed=0,maxTurn=0,minFocus=Infinity,last;
-    const violations=[];
-    for(let k=0;k<=steps;k++){
-      const t=k*SHOT_SECONDS/steps;
-      const sample=shotAt(index,t);
-      const {groundClearance,hits}=cameraClearance(sample,world);
-      clearance=Math.min(clearance,groundClearance);
-      minFocus=Math.min(minFocus,sample.focus);
-      if(groundClearance<.12||hits.length) violations.push({t:Number(t.toFixed(4)),groundClearance,hits,position:sample.position.toArray()});
-      const direction=sample.look.clone().sub(sample.position).normalize();
-      if(last){
-        maxSpeed=Math.max(maxSpeed,sample.position.distanceTo(last.position)*steps/SHOT_SECONDS);
-        maxTurn=Math.max(maxTurn,direction.angleTo(last.direction)*180/Math.PI*steps/SHOT_SECONDS);
-      }
-      last={position:sample.position,direction};
-    }
-    return {shot:index+1,title:shot.title,samples:steps+1,clearance,minFocus,maxSpeed,maxTurn,violations};
-  });
-  const dest=await output(arg.out||'out/cameras.json');
-  await writeFile(dest,JSON.stringify({fps:FPS,seed:world.seed,reports},null,2)+'\n');
-  console.table(reports.map(({violations,...report})=>({...report,violations:violations.length})));
-  console.log(dest);
-  if(reports.some(report=>report.violations.length)) throw new Error('One or more camera rails intersect a known collider or lack terrain clearance');
-});
+const fps = +(process.argv[2]||24), dt = 1 / fps;
+for (let i = 0; i < SHOTS.length; i++) {
+  const n = Math.round(SHOT_DUR * fps);
+  const P = [], D = [], F = [];
+  for (let f = 0; f <= n; f++) {
+    const c = evalShot(i, Math.min(f * dt, SHOT_DUR - 1e-4));
+    P.push(c.pos.clone()); D.push(c.look.clone().sub(c.pos).normalize()); F.push(c.focal);
+  }
+  const v = [], w = [];
+  for (let f = 1; f <= n; f++) { v.push(P[f].distanceTo(P[f - 1]) / dt); w.push(Math.acos(Math.min(1, D[f].dot(D[f - 1]))) / dt * 180 / Math.PI); }
+  let maxJerk = 0, at = 0, maxWJ = 0, atw = 0;
+  for (let f = 1; f < v.length; f++) {
+    const a = Math.abs(v[f] - v[f - 1]) / dt; if (a > maxJerk) { maxJerk = a; at = f * dt; }
+    const aw = Math.abs(w[f] - w[f - 1]) / dt; if (aw > maxWJ) { maxWJ = aw; atw = f * dt; }
+  }
+  const vmax = Math.max(...v), wmax = Math.max(...w);
+  console.log(`shot ${i}: keys=${SHOTS[i].keys.length} ease=${SHOTS[i].ease || 'inout'} speed max ${vmax.toFixed(2)} m/s | turn max ${wmax.toFixed(1)} deg/s | ` +
+    `max accel ${maxJerk.toFixed(1)} m/s2 @${at.toFixed(2)}s | max turn-accel ${maxWJ.toFixed(0)} deg/s2 @${atw.toFixed(2)}s | focal ${F[0].toFixed(0)}->${F[n].toFixed(0)}`);
+}

@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {createSun,fitSunShadow} from '../src/core/lighting.js';
+import {sunDir,ENV} from '../src/core/env.js';
+test('P6 one coherent warm sun and cool sky diffuse bounce with extended upstream caster coverage',()=>{
+ const scene=new THREE.Scene(),sun=createSun(scene,{mapSize:1024});
+ const hemi=scene.children.filter(o=>o.isHemisphereLight);
+ assert.equal(hemi.length,1);assert.ok(hemi[0].color.b>hemi[0].color.r&&hemi[0].groundColor.g>hemi[0].groundColor.b);
+ assert.ok(sun.color.r>sun.color.g&&sun.color.g>sun.color.b&&sun.intensity===ENV.sunIntensity);
+ const center=new THREE.Vector3(5,7,-10),radius=30;
+ fitSunShadow(sun,center,radius);
+ assert.ok(sun.position.clone().sub(center).normalize().distanceTo(sunDir)<1e-8);
+ const c=sun.shadow.camera;
+ assert.ok(c.near<=400-radius*1.6-100&&c.far>=400+radius*1.6);
+ assert.equal(c.right,radius);assert.equal(c.left,-radius);
+ fitSunShadow(sun,center,radius,new THREE.Vector2(.003,.002));
+ const angle=sun.position.clone().sub(center).normalize().angleTo(sunDir);
+ assert.ok(angle>.003&&angle<.004);
+ assert.ok(sun.shadow.needsUpdate);
+});

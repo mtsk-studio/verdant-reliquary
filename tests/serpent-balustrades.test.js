@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import * as geom from '../src/core/geom.js';
+import {jungleMaterials} from '../src/core/jungle-materials.js';
+import {rng} from '../src/core/rng.js';
+import {L} from '../src/layout.js';
+import {serpentHead,serpentBalustrades} from '../src/world/serpent-balustrades.js';
+test('serpent head is a continuous finite sculpted mesh',()=>{const g=serpentHead(THREE);g.computeBoundingBox();assert.ok(g.boundingBox.max.z>1.3);assert.equal(g.attributes.position.count,g.attributes.color.count);for(const v of g.attributes.normal.array)assert.ok(Number.isFinite(v));});
+test('architectural serpent rails preserve a central processional route',()=>{const ctx={THREE,geom,M:jungleMaterials(),L,rng,quality:'preview'};const o=serpentBalustrades(ctx);o.updateMatrixWorld(true);for(const mesh of o.children){const p=mesh.geometry.attributes.position;for(let i=0;i<p.count;i++)assert.ok(Math.abs(p.getX(i))>5.55,'sculpture intrudes into stair center');}});

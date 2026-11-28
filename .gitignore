@@ -1,12 +1,7 @@
 node_modules/
 dist/
 out/
-.npm-cache/
+.reference/
 .env
 .env.*
-!.env.example
 *.log
-AGENTS.md
-run-agent.cmd
-docs/PROGRESS.md
-docs/QUALITY_REPORT.md

@@ -1,38 +1,36 @@
-# Architecture
+# Architecture — implemented system
 
-The scene uses meters, a Y-up coordinate system, and a ceremonial axis extending from the approach at positive Z toward the sanctuary at negative Z. `src/layout.js` owns the height field and the landmarks shared by geometry, hydrology, vegetation, and the camera rails. A named seed and per-module RNG stream make later modules independent of which earlier modules were selected.
+## Scene and coordinate system
+The metre-scale site occupies x/z = -500..500. +Y is up and +Z faces the ceremonial approach. layout.js defines the sanctuary, gate, court, archive, pools and hero trees, and exposes the shared deterministic elevation field. The valley hills use layered seeded CPU noise; the terrain uses coarse and near-field meshes.
 
-## World assembly
+## Module lifecycle
+main.js creates the WebGL renderer, sky, sun, fog and HDR Pipeline, then dynamically imports each requested world module. Every build(ctx) returns an object, optionally anchors, an absolute-time update callback, a finalize callback, or ambient volumes. The context includes Three.js, renderer, scene, camera, quality, layout, shared time/environment uniforms, material and geometry helpers, seeded RNG, and preceding module results. Failure to build a module fails initialization rather than silently showing a partial world. Environment capture and shader compilation follow construction; the scene statistics are computed from actual geometry.
 
-`src/core/world.js` builds the selected layers, attaches their objects, combines anchors, runs finalizers, and exposes the frame update and geometry counters. Every world module exports `async build(ctx)` and returns `object`, `anchors`, `update(t, underground)`, `finalize(ctx)`, and `ambientVolumes`. Modules may also contribute camera exclusion boxes or rendering resources. Finalization lets vines hang from the colonnade passed by the ruins module and lets roots extend onto broken masonry supplied by the sanctuary. Standalone layers still build using their own anchors.
+## World module responsibilities
+- terrain: valley height field, coarse/fine ground, rocks.
+- hydrology: terraced stone weirs, waterfall curtains, foam, pool embankments, reflective water.
+- sanctuary: stepped monumental structure, staircases, temple colonnades and original geometric friezes.
+- ruins: entry gate, passage, shrine terraces, archive colonnades, mosaic paving.
+- reliquary: base chamber, celestial mechanism, ring teeth, reliefs, local warm and cool lighting.
+- vegetation: tapered branches, hierarchical rainforest trees, instanced leaf blades, distant irregular canopy masses, mid-distance leaf cluster crowns, understory and orchids.
+- roots: tapered buttresses and architectural lianas.
+- artifacts: carved guardians, tablets, pots, fragments.
+- wildlife: deterministic animated butterflies.
+- effects: deterministic dust and spray points.
 
-| Layer | Geometry and behavior |
-| --- | --- |
-| Terrain | Seeded valley and basin height field, strata, boulder talus, and broken paving |
-| Hydrology | Two pools, planar reflection, waterfall sheets, foam patches, and advected spray |
-| Sanctuary | Stepped foundation, eight-sided observatory, ornamented capitals, angular vaults, stair and rubble systems |
-| Ruins | Gate, passage, flood causeway, breached colonnade and waterfall terrace |
-| Reliquary | Underground masonry octagon, floor inlays, lamps and rotating nested artifact rings |
-| Vegetation | Tapered tree skeletons, sector-batched canopy leaves, palms, ferns, orchids and suspended creepers |
-| Roots | Fluted, tapering buttresses routed to terrain and masonry anchors |
-| Artifacts | Guardian geometry, inscriptions, tablet, floor tesserae and ceremonial lamps |
-| Wildlife | Time-driven wings and paths for butterflies and swimming fish |
-| Effects | Local mist, sun-aligned shafts, airborne particles and ambient haze volumes |
+masonry.js groups bevelled stone blocks by material into instanced meshes, and generates extruded angular solar reliefs. botany.js constructs indexed tapered sweeps and leaf blades. canopy.js builds compact crown meshes reused through instancing. No authored external meshes are used.
 
-Opaque details with identical materials and shadow flags are merged. Repeated stones, inlays, leaf clusters and ground plants use instancing. Draft, preview and final adjust terrain tessellation, foliage density and leaf geometry, shadow resolution, reflection resolution and optical effect strengths. Sector-level canopy bounds permit frustum culling. Detailed foliage near the camera is mesh geometry and can still dominate final-tier triangle counts.
+## Materials and light
+core/materials.js retains the reference's reusable shader injection system, patched for animated depth materials. jungle-materials.js contains original procedural variants. GLSL noise, world-space material coordinates, derivative micro-bump, wetness, moss coloration, copper patina, rippled water and foliage motion are implemented. Leaf shadow depth shaders use the same displacement. The procedural atmosphere, height fog, sun fitting and PMREM sky/scene captures are adapted from the reference. Water includes an actual planar reflector for the west pool and environment-reflective PBR water in both pools. Current underwater optics, cascade fluid shape and local lighting are artistic approximations rather than fluid simulation.
 
-## Frame pipeline
+## Rendering
+core/post.js implements the adapted HDR half-float scene pipeline, MSAA, depth-aware SSAO, optional shadow-map-sampled volumetric shafts, optical depth-of-field, bloom, exposure, tone mapping, grading, sharpening, grain and dither. main.js accumulates deterministic Halton pixel jitter, shutter-stratified absolute-time evaluation and a fixed solar-disc sequence. Preview uses lower sampling budgets; final uses stronger settings. Each frame accumulates scene samples before the final display transform; the output target is read back as RGBA for offline rendering. Frame statistics aggregate renderer submissions across passes; they are not the same as the unique scene triangle count.
 
-1. Evaluate the requested shot at its centered shutter taps. The fixed sampling sequence uses Halton offsets, Gaussian reconstruction weights, a sun-disc sequence, and uniform shutter strata. A tap depends on its index and sample count.
-2. Set the camera lens and projection, analytically advance modules to the tap's time, fit the directional shadow frustum, and update atmosphere and visibility.
-3. If above water, render a clipped mirror view to the half-float reflection target with the water hidden. The planar approximation uses a shared water reflection level for the two nearby pool heights.
-4. Render the main HDR scene to a linear half-float color target and depth texture. Derive screen-space occlusion at half resolution from reconstructed view positions, then depth-weight the upsample. Add the weighted sample to the linear half-float accumulation target.
-5. Apply depth-of-field to the accumulated color using the final tap's depth and the nominal frame lens. Blur highlights at two scales, apply the color grade and filmic curve, and convert once to sRGB for the canvas. PNG readback uses that canvas.
+## Cinematic system
+shots.js declares exactly 10 seven-second shots and evaluates position/target through Catmull-Rom splines with quintic easing, interpolated lens and aperture, focus distance, and per-shot shadow and post settings. The camera is evaluated at shutter sample times and the clip-local evaluation is clamped at cuts. Camera trajectories are tested for finite optics and terrain clearance. Geometry-level collision and composition must additionally be reviewed from actual frames.
 
-The directional shadow kernel uses a fixed rotation, a texel-aligned region and a deterministic subframe sun disc. Procedural PBR shaders extend Three.js material chunks with world-space stone weathering, damp roughness, derivative bump detail, leaf veins and water ripple normals. Atmosphere uses depth fog and transparent localized meshes to keep the number of shader passes low.
+## Offline pipeline
+tools/snap.mjs opens a real headless browser and captures PNGs via canvas. tools/sheet.mjs batches views and tiles actual PNGs through FFmpeg. tools/render.mjs opens an authenticated loopback HTTP receiver for ordered RGBA frames, serializes the GPU with a process lock, streams to FFmpeg, verifies the final stream using FFprobe, and publishes only a complete encoded file. Segments use half-open frame intervals. tools/assemble.mjs concatenates compatible segments. tools/splice.mjs replaces frame ranges. CPU camera checks and video luma/flicker scripts are supplied.
 
-## Timeline and tools
-
-The timeline uses ten discrete shots with 420 frames each, evaluated separately across shutters. Catmull–Rom position and aim curves use eased progress. Focal length, focus distance, and aperture interpolate through each shot. Each shot sets its shadow region, exposure, and realm. Exact endpoints are returned directly from the keys. `tools/camcheck.mjs` samples the rails against the analytic terrain and contributed hard-surface boxes. Shot framing and softer occluders are reviewed in rendered stills.
-
-The canvas renderer is shared by preview and offline runs. Puppeteer calls a small capture API, writes actual PNGs, and uses FFmpeg to encode or assemble video. Capture manifests record settings, WebGL device, SHA-256 of each frame, and elapsed capture time. The preview submits a single sample per requested draw. Offline tools can spend more samples at each nominal frame. [Development](DEVELOPMENT.md) lists command examples.
+## Extending
+Add a world module under src/world, use independent ctx.rng('module-name') seeds, declare its dependencies in this document and add its name in main.js. Use the shared layout instead of duplicating major site positions. Build, test module isolation, then inspect actual stills and integration. Add camera keyframes in shots.js and rerun tests/camcheck and contact-sheet review. Do not mark artistic polish verified without inspecting images.

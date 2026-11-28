@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {unpackPQ10,hdrEncoderArgs} from '../tools/lib/hdr-packing.mjs';
+test('PQ codes retain 10-bit precision in RGB48 input',()=>{for(let r=0;r<1024;r++){let g=1023-r,b=(r*47)%1024;const p=Buffer.from([r%256,Math.floor(r/256)+4*(g%64),Math.floor(g/64)+16*(b%16),Math.floor(b/16)]);const q=unpackPQ10(p);for(const [i,v] of [r,g,b].entries())assert.equal(q.readUInt16LE(i*2),(v<<6)|(v>>4));}assert.throws(()=>unpackPQ10(Buffer.alloc(3)));});
+test('HDR encoder uses 10-bit HEVC PQ Rec.2020',()=>{const a=hdrEncoderArgs({w:7680,h:4320,fps:60,preset:'fast',crf:14},'test.mp4');for(const v of ['7680x4320','libx265','main10','smpte2084','bt2020nc','bt2020'])assert.ok(a.includes(v));});

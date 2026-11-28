@@ -1,100 +1,94 @@
-import * as T from 'three';
-import {layer} from '../core/layer.js';
-import {block, consolidate, mesh, stones, extrusion} from '../core/geometry.js';
-
-function pier(g,m,x,y,z,h,rotation=0) {
-  const cap = h>3.5;
-  block(g,m.basalt,[x,y+.29,z],[1.65,.57,1.43],[0,rotation,0]);
-  block(g,m.limestone,[x,y+.63,z],[1.28,.19,1.19],[0,rotation,0]);
-  mesh(g,new T.CylinderGeometry(.48,.61,h-.83,6),m.carved,[x,y+(h+.74)/2,z],[1,1,1],[0,rotation,0]);
-  if (cap) {
-    block(g,m.basalt,[x,y+h-.12,z],[1.12,.36,1.01],[0,rotation,0]);
-    block(g,m.limestone,[x,y+h+.12,z],[1.57,.22,1.46],[0,rotation,0]);
+import {ceremonialApproach} from './ceremonial-approach.js';
+import {inscriptionWeathering} from './inscription-weathering.js';
+import { Masonry,relief } from './masonry.js';
+export async function build(ctx){
+ const {THREE,M,geom,L}=ctx;const m=new Masonry(ctx,'Ruined ceremonial buildings'), b=new geom.Builder(),r=ctx.rng('ruins');
+ // Inscription pillar at shot one, independent of the gate opening.
+ m.stone(M.basalt,-1.4,2.1,85.5,1.6,4.2,.8,0,0);
+ relief(ctx,b,-1.4,3.2,85.875,.57,M.inscription);
+ for(let y=1;y<2.6;y+=.49)relief(ctx,b,-1.4,y,85.94,.18,M.paint);
+ // West courtyard low retaining wall broken by a colossal fig root.
+ m.wall(M.limestone,-39,0,42,22,4,1.65,Math.PI/2,.32);
+ // These reliefs belong on the EAST (+X) wall face, not on a Z-facing plane.
+ // Mount each one onto the stone course nearest the desired location; place only
+ // where the backing course exists. Base penetrates stone by 3cm.
+ const retaining=m.batches.get(M.limestone).filter(a=>Math.abs(a.m.elements[12]+39)<.05&&Math.abs(a.m.elements[13]-2.5)<.5);
+ for(let i=0;i<5;i++){
+  const target=35+i*3, block=retaining.slice().sort((a,b)=>Math.abs(a.m.elements[14]-target)-Math.abs(b.m.elements[14]-target))[0];
+  if(!block||Math.abs(block.m.elements[14]-target)>1.1)continue;
+  const z=block.m.elements[14],y=block.m.elements[13],back=new geom.Builder();
+  relief(ctx,back,0,0,0,.57,M.inscription);
+  // Recessed rectangular stone seat spans the medallion and intersects wall.
+  b.box(M.basalt,.16,1.22,1.29,[-38.19,y,z],[0,0,0],.025);
+  b.addBuilder(back,geom.mat4([-38.13,y,z],[0,Math.PI/2,0]));
+ }
+ // Drowned archive: columns rise out of the pool; incomplete rear chamber.
+ for(let i=0;i<5;i++)for(const x of [32,54]){
+   const z=-3+i*7.5;
+   // Retain a single structurally supported architrave per row; no detached remnants.
+   const randomH=r.float(5,8),h=i<2?7.4:randomH;
+   m.column(M.wet,x,-2.4,z,h,.9);
+   if(i===1)m.stone(M.limestone,x,5.30,z-3.75,2.15,.55,8.7,0,0);
+ }
+ // The original 6.7 m wall is restored. Erosion only lowers the skyline;
+ // no random holes inside lower load-bearing courses.
+ const wallM=new Masonry(ctx,'East archive supported ancient wall');
+ const length=26,rows=11,cw=length/16,ch=6.7/rows;
+ const skyline=[10,11,11,10,9,9,10,11,11,10,10,8,9,10,11,11];
+ const heightAtU=u=>skyline[Math.max(0,Math.min(15,Math.floor((u+length/2)/cw)))];
+ let supported=[[-13,13]];
+ for(let j=0;j<rows;j++){
+  const next=[],shift=j%2?cw*.5:0;
+  for(let i=-1;i<16;i++){
+   const a=Math.max(-13,-13+i*cw+shift),b=Math.min(13,-13+(i+1)*cw+shift);
+   if(b-a<.05)continue;
+   const u=(a+b)*.5;
+   if(j>=Math.min(heightAtU(a+.025),heightAtU(b-.025)))continue;
+   const bearing=supported.reduce((s,[lo,hi])=>s+Math.max(0,Math.min(b,hi)-Math.max(a,lo)),0);
+   if(bearing<(b-a)*.57||!supported.some(([lo,hi])=>u>=lo&&u<=hi))continue;
+   next.push([a,b]);
+   wallM.stone(M.wet,43+u,-2+(j+.5)*ch,-7,(b-a)*.997,ch*1.012,1.50,0,.002);
+   if(b-a>cw*.9&&((j===6&&Math.abs(u+4.1)<.85)||(j===7&&Math.abs(u-5.7)<.85)||(j===5&&Math.abs(u-1.6)<.85)))wallM.batches.get(M.wet).at(-1).variant=5;
   }
-}
-
-export async function build({materials:m, site, ground, rng}) {
-  const result=layer('ruins'),g=result.object;
-  for(const x of [-2.7,2.7]) {
-    pier(g,m,x,-.18,22.05,x<0?4.45:4.78);
-    block(g,m.carved,[x,2.14,22.45],[1.25,2.7,.32]);
-  }
-  mesh(g,extrusion([[-3.6,0],[-3.6,.8],[-1.43,1.13],[.05,1.54],[3.55,1.07],[3.55,.12],[.08,.68]],.84,.07),
-    m.basalt,[0,4.3,22.04]);
-  for(let i=-5;i<=5;i++)
-    block(g,i%3?m.limestone:m.copper,[i*.52,4.88+(.44-Math.abs(i)*.062),22.53],[.38,.19,.13],[0,0,i*.025]);
-
-  const pillars=[], pavers=[];
-  for(let j=0;j<11;j++) {
-    const z=3.05-j*1.98;
-    for(const x of [9.15,12.64]) {
-      const y=3.11;
-      if(j!==6 || x<10) {
-        const h=(j===8&&x>10)?2.2:4.16;
-        pier(g,m,x,y,z,h,x>10?.11:0);
-        if(j<6 || j>8) block(g,m.basalt,[x,y+4.42,z-.97],[1.24,.44,2.0]);
-        result.colliders.push({min:[x-.53,y,z-.53],max:[x+.53,y+h,z+.53],name:'passage pier',realm:'surface'});
-      }
-      if(j<5 || j===9) block(g,m.limestone,[10.9,y+4.77,z],[4.38,.35,1.87]);
-      pillars.push([x,y+4.4,z]);
+  supported=next;
+ }
+ // Broad embedded foundation under the lowest course.
+ wallM.stone(M.basalt,43,-2.37,-7,26.25,.78,1.83,0,0);
+ // Flanking secondary stepped shrines, towers and open-air courts.
+ for(const [x,z] of [[-73,62],[75,66]]){
+   for(let i=0;i<3;i++)m.platform(M.basalt,x,i*2.4,z,19-i*4,18-i*4,2.3);
+   for(const a of [-1,1])m.column(M.limestone,x+a*3,7.2,z+2,4.2,.75);
+   m.wall(M.basalt,x,7.2,z-3,8,4.1,1.3,0,.28);
+   m.stone(M.limestone,x,11.6,z,9,.65,8,0,.03);
+ }
+ // Broken mosaic paving, original alternating stepped pattern.
+ const pathR=ctx.rng('R109 irregular worn processional pavement'),mossR=ctx.rng('R110 paving joints'),jointMoss=[];
+ let zz=8.05;
+ while(zz<79.7){
+  const depth=Math.min(79.7-zz,pathR.float(1.2,2.25));if(depth<.15)break;
+  let xx=-6.9;
+  while(xx<6.9){
+   const width=Math.min(6.9-xx,pathR.float(.85,1.72));if(width<.12)break;
+   const x=xx+width*.5,z=zz+depth*.5,edge=Math.abs(x)>5.7;
+   const damaged=pathR.chance(.065+(edge?.055:0));
+   const gap=pathR.float(.018,.055);
+   if(!damaged){
+    const unused=pathR.chance(.22),y=.105+pathR.float(-.035,.032),h=.16+pathR.float(-.025,.025),yaw=pathR.float(-.018,.018);
+    // Slabs sit in a continuous soil bed; variation is in the exposed top.
+    m.stone(M.paving,x,y,z,width-gap,h,depth-gap,yaw,.019);
+    for(let k=0;k<8;k++)if(mossR.chance(edge?.68:.31)){
+     const side=mossR.chance(.5),mx=side?xx+mossR.float(.015,.065):xx+width*mossR.float(.10,.92),mz=side?zz+depth*mossR.float(.08,.92):zz+mossR.float(.015,.07);
+     const s=mossR.float(.035,.115);
+     jointMoss.push(geom.mat4([mx,Math.max(.015,y-h*.43),mz],[0,mossR.float(0,6.28),0],[s,s*.28,s*mossR.float(.7,1.5)]));
     }
-    for(let i=0;i<4;i++) pavers.push({p:[9.72+i*.79,3.04,z],s:[.76,.29,1.92],
-      color:rng.pick(['#aeb7a2','#868f80','#c9c2ad'])});
+   }
+   else if(pathR.chance(.68)){
+    m.stone(M.paving,x-width*.16,.065,z-depth*.15,width*.59,.12,depth*.58,pathR.float(-.12,.12),.06);
+    if(pathR.chance(.65))m.stone(M.basalt,x+width*.22,.035,z+depth*.22,width*.24,.08,depth*.27,pathR.float(-.24,.24),.07);
+   }
+   xx+=width;
   }
-  block(g,m.basalt,[10.81,1.48,-7.45],[4.27,2.67,22]);
-  stones(g,m.wet,pavers);
-
-  // Engaged piers, a recessed drainage band and lamps articulate the inner side.
-  for(let i=0;i<10;i++){
-    const z=1.9-i*1.98;
-    block(g,m.carved,[9.93,4.78,z],[.55,3.13,.52]);
-    block(g,m.dark,[10.18,5.62,z],[.15,.82,1.5],undefined,false);
-    for(let j=-2;j<=2;j++) {
-      block(g,j%2?m.copper:m.limestone,[10.269,5.62,z+j*.211],[.076,.28,.14],[.43,0,0]);
-    }
-    if(i%2===1){
-      block(g,m.bronze,[10.15,4.02,z+.61],[.52,.29,.46]);
-      block(g,m.amber,[10.26,4.207,z+.61],[.18,.062,.21]);
-    }
-  }
-  for(const z of [.9,-5.65,-12.9,-16.5]){
-    const lamp=new T.PointLight('#ffc275',28,5.8,2);
-    lamp.position.set(10.53,4.35,z);
-    g.add(lamp);
-  }
-  mesh(g,extrusion([[-1.45,0],[-1.45,2.63],[0,4.1],[1.45,2.63],[1.45,0],
-    [1.22,0],[1.22,2.48],[0,3.69],[-1.22,2.48],[-1.22,0]],.47,.06),
-    m.carved,[10.89,3.16,-17.58]);
-  // A causeway across the eastern flood basin and two shattered archive courts.
-  for(let i=0;i<18;i++) {
-    const x=9+i*1.16, y=-.21+Math.sin(i/17*Math.PI)*.8;
-    block(g,m.wet,[x,y-.28,16.8],[1.17,.54,3.15]);
-    for(const z of [15.26,18.36]) if(i%3!==1) block(g,m.limestone,[x,y+.04,z],[1.04,.17,.35]);
-    if(i%4===0) for(const z of [15.36,18.23]) block(g,m.carved,[x,y+.42,z],[.34,.83,.4]);
-  }
-  for(let j=0;j<9;j++) {
-    const z=2.05+j*1.51;
-    for(const x of [26.8,31.2]) {
-      const y=Math.min(-.83,ground(x,z)+.1);
-      const h=rng.between(.7,3.7);
-      pier(g,m,x,y,z,h,rng.between(-.17,.17));
-      if (j>4&&x>28) block(g,m.wet,[x+.83,-.94,z],[1.78,.42,1.43],[.13,.24,.19]);
-    }
-    if(j<6) block(g,m.wet,[29,-1.65,z],[6,.33,1.44]);
-  }
-  for(let i=0;i<32;i++) {
-    const x=rng.between(25,34),z=rng.between(3,25), y=ground(x,z);
-    block(g,i%4?m.wet:m.algae,[x,y+.19,z],[rng.between(.4,1.6),.48,rng.between(.37,1.73)],[.2,rng.between(-3,3),.16]);
-  }
-  for(let i=0;i<7;i++) {
-    const x=-28+i*2.6,z=-13-Math.sin(i)*.64;
-    const h=rng.between(1.3,3.2);
-    pier(g,m,x,11.72,z,h);
-    if(i<5) block(g,m.wet,[x,11.62,z+1.03],[2.56,.28,2.24]);
-  }
-  consolidate(g);
-  result.anchors.passage=site.passage;
-  result.anchors.passageVines=pillars;
-  result.anchors.archiveBridge=[18,0.5,16.8];
-  return result;
+  zz+=depth;
+ }
+ const object=new THREE.Group();object.add(wallM.finish(),m.finish(),b.build({name:'Ruins inscriptions'}),inscriptionWeathering(ctx),ceremonialApproach(ctx));if(jointMoss.length)object.add(geom.instanced(new THREE.IcosahedronGeometry(1,1),M.moss,jointMoss,{castShadow:true}));return {object};
 }

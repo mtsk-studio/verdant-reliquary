@@ -1,18 +1,103 @@
-import {options,value,integer,number,execute} from './lib/cli.mjs';
-import {captureOptions,captureConfig,withBrowser,pngFile} from './lib/capture.mjs';
-import {FILM_FRAMES,SHOT_SECONDS,shots} from '../src/shots.js';
+// Headless GPU capture of one or more views from a single page load.
+//
+// usage:
+//   node tools/snap.mjs "<base query>" [--view "<query>" <out.png>]...  [--timeout 600]
+//   node tools/snap.mjs "shot=3&t=3.5&w=1280&h=720" out/s3.png          (single view shorthand)
+//
+// The base query is loaded once (world built once); each --view re-renders the
+// camera given by its query (shot=&t= | cam=&look=&focal=, post overrides) and
+// saves a PNG. Page console errors are printed (prefix [page:error]).
+// A lock file serialises GPU use between concurrent callers.
+// Needs the dev server (npm run dev). Browser: $CHROME, else a detected Chrome / Edge / Chromium.
+import puppeteer from 'puppeteer-core';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { findChrome, gpuArgs, assertDevServer } from './lib/chrome.mjs';
+import {acquireGpuLock} from './lib/lock.mjs';
 
-await execute(async args=>{
-  const arg=options(args,{...captureOptions,shot:value,time:value,frame:value,out:value});
-  if(arg.frame!==undefined&&(arg.shot!==undefined||arg.time!==undefined)) throw new Error('Use --frame or --shot and --time');
-  const config=captureConfig(arg);
-  const frame=arg.frame===undefined?null:integer(arg.frame,'frame',0,FILM_FRAMES-1);
-  const index=integer(arg.shot,'shot',1,shots.length,6)-1;
-  const time=number(arg.time,'time',0,SHOT_SECONDS,6.5);
-  await withBrowser(config,async context=>{
-    const method=frame===null?'renderShot':'renderFrame';
-    const coordinates=frame===null?[index,time]:[frame];
-    const report=await pngFile(context.page,method,[...coordinates,config.spp,config.shutter],arg.out||'out/verdant-reliquary.png');
-    console.log(JSON.stringify({...report,device:context.device},null,2));
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const LOCK = path.join(ROOT, 'out', '.gpu.lock');
+const PORT = process.env.VITE_PORT || 5173;
+
+const args = process.argv.slice(2);
+let base = null; const views = []; let timeout = 600;
+for (let i = 0; i < args.length; i++) {
+  const a = args[i];
+  if (a === '--view') { views.push({ q: args[i + 1], out: args[i + 2] }); i += 2; }
+  else if (a === '--timeout') { timeout = +args[++i]; }
+  else if (base === null) base = a;
+  else if (!views.length) views.push({ q: '', out: a });
+}
+if (base === null) { console.error('usage: node tools/snap.mjs "<query>" out.png | --view "<q>" out.png ...'); process.exit(1); }
+const bq = new URLSearchParams(base);
+const W = +bq.get('w') || 1280, H = +bq.get('h') || 720;
+if (!bq.has('mode')) bq.set('mode', 'still');
+if (!bq.has('shot') && !bq.has('cam')) bq.set('shot', '0');
+if (views.every((v) => v.q)) bq.set('skipfirst', '1');
+
+let CHROME;
+try { CHROME = findChrome(); await assertDevServer(PORT); }
+catch (e) { console.error('[snap] ' + e.message); process.exit(1); }
+
+const releaseLock=await acquireGpuLock(ROOT);
+let browser;
+try {
+  const launchOpts = (profile) => ({
+    executablePath: CHROME,
+    headless: true,
+    args: [...gpuArgs(), `--window-size=${W},${H}`, '--force-device-scale-factor=1'],
+    defaultViewport: { width: W, height: H, deviceScaleFactor: 1 },
+    protocolTimeout: timeout * 1000,
+    userDataDir: profile,
   });
-});
+  // the profile (shader cache) can still be held by a just-closed Chrome: retry, then fall back to a fresh profile
+  for (let attempt = 0; attempt < 12 && !browser; attempt++) {
+    const profile = attempt < 8 ? path.join(ROOT, 'out', '.chrome-profile') : path.join(ROOT, 'out', `.chrome-profile-${process.pid}`);
+    try { browser = await puppeteer.launch(launchOpts(profile)); }
+    catch (e) { if (attempt === 11) throw e; await new Promise((r) => setTimeout(r, 1500)); }
+  }
+  const page = await browser.newPage();
+  const seen = new Set();
+  page.on('console', (m) => {
+    const t = m.type(); const txt = m.text();
+    if (/Download the React DevTools|\[vite\]|favicon/.test(txt)) return;
+    if (/Program Info Log/.test(txt) && !/error/i.test(txt.replace(/warning X\d+/g, ''))) return;
+    if (/status of 404/.test(txt)) return;
+    const key = t + txt.slice(0, 200);
+    if (seen.has(key)) return; seen.add(key);
+    if (t === 'error' || t === 'warn' || t === 'warning' || /\[(world|info|gpu|fatal)\]/.test(txt)) console.log(`[page:${t}] ${txt.slice(0, 2000)}`);
+  });
+  page.on('pageerror', (e) => console.log(`[page:error] ${e.message}`));
+  const url = `http://localhost:${PORT}/?${bq.toString()}`;
+  const t0 = Date.now();
+  await page.goto(url, { waitUntil: 'load', timeout: timeout * 1000 });
+  await page.waitForFunction('window.__READY === true', { timeout: timeout * 1000, polling: 300 });
+  const err = await page.evaluate(() => window.__ERROR || null);
+  if (err) throw new Error(err);
+  const info = await page.evaluate(() => window.__info || null);
+  if(process.env.COLAB_GPU==="1"&&(!/NVIDIA/i.test(info?.gpu||"")||/swiftshader|llvmpipe|software/i.test(info?.gpu||"")))throw new Error("Colab hardware GPU not confirmed: "+info?.gpu);
+  console.log(`[snap] loaded+first render in ${((Date.now() - t0) / 1000).toFixed(1)}s`, JSON.stringify(info));
+  let first = true;
+  for (const v of views) {
+    let dataUrl;
+    const t1 = Date.now();
+    if (first && !v.q) {
+      dataUrl = await page.evaluate(() => document.querySelector('canvas').toDataURL('image/png'));
+    } else {
+      const merged=new URLSearchParams(base); for(const [k,val] of new URLSearchParams(v.q||'')) merged.set(k,val); dataUrl = await page.evaluate(async (q) => window.__renderView(q), merged.toString());
+    }
+    first = false;
+    if (!dataUrl || !dataUrl.startsWith('data:image')) { throw new Error('No image for '+v.q); }
+    const out = path.resolve(ROOT, v.out);
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, Buffer.from(dataUrl.split(',')[1], 'base64'));
+    console.log(`[snap] wrote ${v.out} (${((Date.now() - t1) / 1000).toFixed(1)}s)`);
+  }
+} catch (e) {
+  console.log('[snap] FAILED:', e.message);
+  process.exitCode = 1;
+} finally {
+  if (browser) await browser.close().catch(() => {});
+  releaseLock();
+}

@@ -1,84 +1,57 @@
-import * as T from 'three';
-import {layer} from '../core/layer.js';
-import {batch, mesh, stones, surface} from '../core/geometry.js';
-import {fbm} from '../core/noise.js';
-import {hash} from '../core/rng.js';
-import {isCeremonial, isWet} from '../layout.js';
-
-export async function build({ground, materials: m, rng, site, preset, seed}) {
-  const result = layer('terrain');
-  const {object} = result;
-  const cells = preset.terrain;
-  const g = new T.PlaneGeometry(220, 220, cells, cells).rotateX(-Math.PI / 2);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setY(i, ground(p.getX(i), p.getZ(i)));
-  g.computeVertexNormals();
-  mesh(object, g, m.earth);
-  const road = [];
-  for (let z = 14; z < 54; z += .96) {
-    for (let i = -2; i <= 2; i++) {
-      if (rng.next() < .11) continue;
-      const x = i * 1.16 + rng.between(-.11, .11);
-      road.push({p: [x, ground(x,z) + .13, z], s: [rng.between(.94,1.13), .24, rng.between(.78,.94)],
-        r: [rng.between(-.04,.04), rng.between(-.09,.09), 0],
-        color: rng.pick(['#c9c5a9','#a7b1a1','#d1c9b6','#8b997e'])});
-    }
-  }
-  stones(object, m.basalt, road);
-  const rocks = [];
-  const talus = new T.IcosahedronGeometry(1, 1);
-  const rp = talus.attributes.position;
-  for (let i = 0; i < rp.count; i++) {
-    const x = rp.getX(i), y = rp.getY(i), z = rp.getZ(i);
-    const d = .84 + fbm((x+y)*3.7, (z-y)*3.7, hash(seed)) * .38;
-    rp.setXYZ(i,x*d,y*d,z*d);
-  }
-  talus.computeVertexNormals();
-  for (let i = 0; i < 310; i++) {
-    const x = rng.between(-95, 95), z = rng.between(-92, 89);
-    if (isCeremonial(x,z)) continue;
-    const r = rng.between(.24, 2.8) * (isWet(x,z,.85) ? .54 : 1);
-    rocks.push({p:[x, ground(x,z),z], s:[r*1.4,r,r*.84],
-      r:[rng.between(-.3,.3),rng.between(0,6.28),rng.between(-.4,.4)],
-      color:rng.pick(['#9d9e82','#686b53','#a8ac9f','#b0b18e'])});
-  }
-  batch(object, talus, m.basalt, rocks, true);
-
-  // Irregular exposed strata form the back of the cascade.
-  const [cx,,cz] = site.waterfall;
-  const positions=[], uv=[], indices=[];
-  const columns=29, rows=17;
-  for (let row=0; row<=rows; row++) {
-    const v=row/rows, y=-2+v*14.5;
-    for (let col=0; col<=columns; col++) {
-      const u=col/columns, x=cx+(u-.5)*32;
-      const rock=fbm(x*.49,y*.52,hash(seed+':cascade'));
-      const z=cz-1.15+(rock-.35)*2.1+Math.abs(x-cx)*.17+Math.cos(v*14)*.31;
-      positions.push(x,y+Math.sin(x*.38)*v*.43,z);
-      uv.push(u,v);
-      if (row<rows && col<columns) {
-        const i=row*(columns+1)+col;
-        indices.push(i,i+1,i+columns+1,i+1,i+columns+2,i+columns+1);
-      }
-    }
-  }
-  mesh(object,surface(positions,uv,indices),m.limestone);
-  const strata = [];
-  for (let i=0; i<58; i++) {
-    const x=cx+rng.between(-14,14), y=rng.between(.3,12.1);
-    if (Math.abs(x-cx)<4 && y<11) continue;
-    strata.push({p:[x,y,cz-1+Math.abs(x-cx)*.165],
-      s:[rng.between(.7,5.4),rng.between(.22,1),rng.between(.6,2.3)],
-      r:[.04,rng.between(-.22,.22),rng.between(-.14,.14)],
-      color:rng.pick(['#b5b0a2','#8b947b','#686c5c'])});
-  }
-  stones(object,m.basalt,strata);
-  batch(object,talus,m.basalt,Array.from({length:37},(_,i)=>{
-    const x=cx+(i-18)*.88;
-    return {p:[x,11.3+Math.sin(i*.7)*.36,cz-1.8],s:[2.5,1.7,3]};
-  }),true);
-  result.anchors.road = site.road;
-  result.anchors.cascadeLip = site.cascadeLip;
-  result.colliders.push({min:[-33,-2,-12],max:[-9,11,-9.7],name:'cascade wall',realm:'surface'});
-  return result;
+// A single watertight, nonuniform terrain grid: near-field metre-scale detail,
+// coarse surrounding valley and low-resolution landscape beyond the 1 km site.
+import {heightAt,L} from '../layout.js';
+import {outerRelief,karstRelief,approachClearance,intermediateRidge} from '../core/landscape-profile.js';
+import {distantForest,closedForest} from './distant-forest.js';
+import {karstScrub} from './karst-scrub.js';
+const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+export function terrainAxis(mobile=false,final=false){
+ const p=[0]; const near=mobile?2.5:final?1:1.5;
+ for(let v=final&&!mobile?.25:near;v<110;v+=(final&&!mobile&&v<86?.25:near))p.push(v);
+ p.push(110);
+ for(let v=110+(mobile?10:final?3.5:6);v<500;v+=(mobile?10:final?3.5:6))p.push(v);
+ p.push(500);
+ const mid=mobile?30:10,far=mobile?60:20,last=mobile?80:40;
+ for(let v=500+mid;v<800;v+=mid)p.push(v);p.push(800);
+ for(let v=800+far;v<1200;v+=far)p.push(v);p.push(1200);
+ for(let v=1200+last;v<=2400;v+=last)p.push(v);
+ return [...p.slice(1).reverse().map(v=>-v),...p];
+}
+export function landscapeHeight(x,z){
+ const q=Math.max(Math.abs(x),Math.abs(z));
+ if(q<=500)return heightAt(x,z);
+ const base=heightAt(x,z);
+ const outer=outerRelief(x,z);
+ return base*(1-smooth(500,820,q))+outer*smooth(500,820,q)+intermediateRidge(x,z).height;
+}
+export function terrainGeometry(THREE,mobile=false,final=false){
+ const a=terrainAxis(mobile,final),n=a.length,p=new Float32Array(n*n*3),uv=new Float32Array(n*n*2),rock=new Float32Array(n*n),ridgeOpen=new Float32Array(n*n),talus=new Float32Array(n*n),ix=new Uint32Array((n-1)*(n-1)*6);
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+  const x=a[i],z=a[j],k=j*n+i;
+  p.set([x,landscapeHeight(x,z),z],k*3);uv.set([x*.01,z*.01],k*2);
+  if(z<-150&&z>-540&&Math.abs(x)<500){const profile=karstRelief(x,z);rock[k]=profile.rock;talus[k]=profile.talus;}
+  if(z<-515&&z>-1100&&x>-880&&x<550)ridgeOpen[k]=intermediateRidge(x,z).open;
+ }
+ let k=0;
+ for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){
+  const a=j*n+i,b=a+1,c=a+n,d=c+1;ix.set([a,c,b,b,c,d],k);k+=6;
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setAttribute('aKarst',new THREE.BufferAttribute(rock,1));g.setAttribute('aRidgeOpen',new THREE.BufferAttribute(ridgeOpen,1));g.setAttribute('aTalus',new THREE.BufferAttribute(talus,1));g.setIndex(new THREE.BufferAttribute(ix,1));g.computeVertexNormals();g.computeBoundingSphere();return g;
+}
+export async function build(ctx){
+ const {THREE,M,geom}=ctx,object=new THREE.Group();
+ const g=terrainGeometry(THREE,ctx.mobile,ctx.quality==='final');
+ const mesh=new THREE.Mesh(g,M.earth);mesh.name='Continuous valley and distant landscape';mesh.receiveShadow=true;mesh.castShadow=true;object.add(mesh);
+ const rng=ctx.rng('verdant/terrain/rocks'),matrices=[];
+ for(let i=0;i<(ctx.mobile?300:ctx.quality==='preview'?1400:3600);i++){
+  const x=rng.float(-475,475),z=rng.float(-475,475);
+  if(Math.abs(x)<70&&Math.abs(z)<110)continue;
+  const s=rng.float(.4,3.2)*(rng.chance(.04)?2:1);
+  const m=geom.mat4([x,heightAt(x,z)-s*.18,z],[rng.float(-.6,.6),rng.float(0,6.28),rng.float(-.6,.6)],[s,rng.float(.35,.9)*s,s*rng.float(.7,1.4)]);
+  if(!approachClearance(x,z,s*1.5))matrices.push(m);
+ }
+ object.add(geom.instanced(new THREE.IcosahedronGeometry(1,1),M.basalt,matrices,{castShadow:false}));
+ const axis=terrainAxis(ctx.mobile,ctx.quality==='final');
+ object.add(distantForest(ctx,g,axis),karstScrub(ctx,g,axis),closedForest(ctx,g,axis));
+ return {object,heightAt};
 }

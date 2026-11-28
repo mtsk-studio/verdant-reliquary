@@ -1,57 +1,44 @@
-import {writeFile} from 'node:fs/promises';
-import {execute,flag,integer,number,options,output,value} from './lib/cli.mjs';
-import {ffmpegPath,command} from './lib/bin.mjs';
-import {SHOT_FRAMES} from '../src/shots.js';
+// Temporal-flicker metric for a rendered film: mean |2 f(t) - f(t-1) - f(t+1)| (luma, 0-255)
+// at 480x270. Smooth camera motion largely cancels in the 2nd temporal difference; per-frame
+// shimmer / sampling noise does not. Also reports the 1st difference for reference.
+// usage: node tools/flickercheck.mjs out/film.mp4 [start=0] [dur=70]
+import { spawn,spawnSync } from 'node:child_process';
 
-const width=96,height=54,pixels=width*height;
-const cellWidth=12,cellHeight=9,columns=width/cellWidth,rows=height/cellHeight;
-
-function grid(bytes,frame) {
-  const offset=frame*pixels;
-  const average=new Float64Array(columns*rows);
-  const edges=new Float64Array(average.length);
-  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
-    const i=offset+y*width+x;
-    const value=bytes[i];
-    const cell=Math.floor(y/cellHeight)*columns+Math.floor(x/cellWidth);
-    const dx=x>0?Math.abs(value-bytes[i-1]):0;
-    const dy=y>0?Math.abs(value-bytes[i-width]):0;
-    average[cell]+=value/(255*cellWidth*cellHeight);
-    edges[cell]+=(dx+dy)/(510*cellWidth*cellHeight);
+const [file, start = '0', dur = '70'] = process.argv.slice(2);
+if (!file) { console.error('usage: node tools/flickercheck.mjs film.mp4 [start=0] [dur=70]'); process.exit(1); }
+const rate=spawnSync('ffprobe',['-v','error','-select_streams','v:0','-show_entries','stream=avg_frame_rate','-of','csv=p=0',file],{encoding:'utf8'});
+if(rate.status!==0)throw Error('Cannot determine frame rate');
+const [num,den]=rate.stdout.trim().split('/').map(Number),fps=num/den;
+if(!(fps>0))throw Error('Invalid frame rate');
+const W = 480, H = 270, N = W * H;
+const ff = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-ss', start, '-t', dur, '-i', file, '-vf', `scale=${W}:${H},format=gray`, '-f', 'rawvideo', '-']);
+ff.on('error', (e) => { if (e.code === 'ENOENT') console.error('[flickercheck] ffmpeg not found; install ffmpeg and put it on PATH'); else console.error('[flickercheck]', e.message); process.exit(1); });
+let buf = Buffer.alloc(0);
+const frames = [];
+const perShot = new Map();
+let idx = 0;
+ff.stdout.on('data', (d) => {
+  buf = Buffer.concat([buf, d]);
+  while (buf.length >= N) {
+    frames.push(buf.subarray(0, N)); buf = buf.subarray(N);
+    if (frames.length === 3) {
+      const [a, b, c] = frames;
+      let s2 = 0, s1 = 0;
+      for (let i = 0; i < N; i++) { s2 += Math.abs(2 * b[i] - a[i] - c[i]); s1 += Math.abs(c[i] - b[i]); }
+      const t = +start + (idx + 1) / fps;
+      const shot = Math.floor(t / 7);
+      if(Math.floor((t-1/fps)/7)!==Math.floor((t+1/fps)/7)){frames.shift();idx++;continue;}
+      const e = perShot.get(shot) || { s2: 0, s1: 0, n: 0 };
+      e.s2 += s2 / N; e.s1 += s1 / N; e.n++; perShot.set(shot, e);
+      frames.shift(); idx++;
+    }
   }
-  return {average,edges};
-}
-
-function residual(a,b,c) {
-  let sum=0;
-  for(let i=0;i<b.length;i++) sum+=Math.abs(b[i]-(a[i]+c[i])*.5);
-  return sum/b.length;
-}
-
-await execute(async args=>{
-  const arg=options(args,{input:value,out:value,'first-frame':value,threshold:value,'edge-threshold':value,strict:flag});
-  if(!arg.input) throw new Error('--input is required');
-  const first=integer(arg['first-frame'],'first-frame',0,4199,0);
-  const limit=number(arg.threshold,'threshold',0,1,.022);
-  const edgeLimit=number(arg['edge-threshold'],'edge-threshold',0,1,.015);
-  const data=await command(await ffmpegPath(),['-v','error','-i',arg.input,'-an','-vf',
-    'scale='+width+':'+height+':flags=area,format=gray','-threads','1','-f','rawvideo','-'],{capture:true});
-  if(data.length<pixels*3||data.length%pixels) throw new Error('A decoded sequence of at least three frames is required');
-  const count=data.length/pixels, ranking=[];
-  let a=grid(data,0), b=grid(data,1);
-  for(let i=1;i<count-1;i++){
-    const c=grid(data,i+1);
-    const frame=first+i, local=frame%SHOT_FRAMES;
-    if(local!==0&&local!==SHOT_FRAMES-1) ranking.push({frame,luma:residual(a.average,b.average,c.average),
-      edgeEnergy:residual(a.edges,b.edges,c.edges)});
-    a=b;b=c;
+});
+ff.on('close', () => {
+  let T2 = 0, T1 = 0, n = 0;
+  for (const [k, e] of [...perShot].sort((x, y) => x[0] - y[0])) {
+    console.log(`shot ${k}: 2nd-diff ${(e.s2 / e.n).toFixed(3)}  1st-diff ${(e.s1 / e.n).toFixed(3)}`);
+    T2 += e.s2; T1 += e.s1; n += e.n;
   }
-  const warnings=ranking.filter(r=>r.luma>limit||r.edgeEnergy>edgeLimit);
-  const top=ranking.slice().sort((a,b)=>Math.max(b.luma,b.edgeEnergy)-Math.max(a.luma,a.edgeEnergy)).slice(0,15);
-  const report={frames:count,analyzed:ranking.length,first,threshold:limit,edgeThreshold:edgeLimit,warnings,top,
-    metric:'Mean absolute second temporal difference of region luminance/edge energy over an 8×6 grid. Camera/subject movement can produce spikes.'};
-  const target=await output(arg.out||'out/flicker.json');
-  await writeFile(target,JSON.stringify(report,null,2)+'\n');
-  console.log('Analyzed '+ranking.length+' frame neighborhoods; '+warnings.length+' above threshold. '+target);
-  if(arg.strict&&warnings.length) throw new Error('Flicker threshold exceeded');
+  console.log(`ALL: 2nd-diff ${(T2 / n).toFixed(3)}  1st-diff ${(T1 / n).toFixed(3)}  (${n} frames)`);
 });

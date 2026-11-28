@@ -1,153 +1,97 @@
-import * as T from 'three';
-import {layer} from '../core/layer.js';
-import {mesh, surface} from '../core/geometry.js';
-import {waterMaterial} from '../core/materials.js';
-
-const columns=30,rows=34;
-const shared = `
-float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float noise(vec2 p){
- vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
- return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
-}`;
-
-function poolGeometry(pool) {
-  const p=[pool.x,pool.y,pool.z], uv=[.5,.5], triangles=[];
-  const sectors=72, rings=14;
-  for(let ring=1;ring<=rings;ring++){
-    const d=ring/rings;
-    for(let j=0;j<sectors;j++){
-      const a=j/sectors*Math.PI*2;
-      const irregular=1+.015*Math.sin(a*5)+.021*Math.cos(a*9);
-      const s=Math.sin(a)*d,c=Math.cos(a)*d;
-      p.push(pool.x+s*pool.rx*irregular,pool.y,pool.z+c*pool.rz*irregular);
-      uv.push(d*.5+.5,j/sectors);
-      const next=1+(ring-1)*sectors+(j+1)%sectors, n=1+(ring-1)*sectors+j;
-      if(ring===1) triangles.push(0,n,next);
-      else triangles.push(n-sectors,n,next,n-sectors,next,next-sectors);
-    }
+import {poolCauseway} from './pool-causeway.js';
+import {cascadeFlow,cascadeWaterMaterial} from './cascade-volume.js';
+import {CASCADE_STREAMS} from './cascade-profile.js';
+import {aquaticPlants} from './water-plants.js';
+import {poolSurface} from './pool-surface.js';
+import {poolBed} from './pool-bed.js';
+import { Masonry,relief } from './masonry.js';
+export async function build(ctx){
+ const {THREE,M,L,geom}=ctx;const object=new THREE.Group(), m=new Masonry(ctx,'Flooded embankments'), b=new geom.Builder();
+ const poolUpdates=[];
+ for(const p of L.pools){
+  if(!ctx.mobile){object.add(poolSurface(ctx,p));}
+  else{const water=new THREE.Mesh(new THREE.PlaneGeometry(p.w,p.d,1,1),M.water);water.rotation.x=-Math.PI/2;water.position.set(p.x,p.y,p.z);water.receiveShadow=true;object.add(water);}
+  m.wall(M.wet,p.x-p.w/2,-.65,p.z,p.d,1.6,1.6,Math.PI/2,.12);
+  m.wall(M.wet,p.x+p.w/2,-.65,p.z,p.d,1.6,1.6,Math.PI/2,.12);
+  if(p.x<0)m.wall(M.wet,p.x,-.65,p.z+p.d/2,p.w,1.6,1.6,0,.12);
+  else{
+   // A narrow controlled spillway through the east basin's downstream coping.
+   const gap=2.0,half=(p.w-gap)/2,front=p.z+p.d/2;
+   for(const s of [-1,1])m.wall(M.wet,p.x+s*(gap/2+half/2),-.65,front,half,1.6,1.6,0,0);
+   m.stone(M.wet,p.x,-.79,front,2.0,.55,2.1,0,0);
+   const spillMat=cascadeWaterMaterial(THREE,{uTime:ctx.G?.uTime||{value:0},uSun:{value:ctx.sunDir||new THREE.Vector3(-.8,.4,.4).normalize()}});spillMat.side=THREE.DoubleSide;
+   const pts=[[-1,p.y,front-.85],[1,p.y,front-.85],[-1,p.y-.03,front+.8],[1,p.y-.03,front+.8],[-.86,p.y-.24,front+1.32],[.86,p.y-.24,front+1.32],[-.66,p.y-.63,front+2.05],[.66,p.y-.63,front+2.05]];
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts.flatMap(([x,y,z])=>[x+p.x,y,z]),3));g.setIndex([0,2,1,1,2,3,2,4,3,3,4,5,4,6,5,5,6,7]);g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,0,.4,1,.4,0,.7,1,.7,0,1,1,1],2));g.computeVertexNormals();
+   const flow=[];for(let i=0;i<8;i++)flow.push(i<4?0.:i<6?.45:.85,.85,3.7);g.setAttribute('aFlow',new THREE.Float32BufferAttribute(flow,3));
+   const spill=new THREE.Mesh(g,spillMat);spill.name='East basin controlled overflow';object.add(spill);
+   for(const s of [-1,1])m.stone(M.wet,p.x+s*1.20,-.92,front+1.0,.45,.72,3.8,0,.005);
+   m.stone(M.wet,p.x,-1.40,front+2.0,1.98,.35,3.0,0,0);
   }
-  return surface(p,uv,triangles);
-}
-
-function sheetGeometry(x,top,z,width,bottom,slant) {
-  const p=[],uv=[],i=[];
-  for(let y=0;y<=rows;y++)for(let c=0;c<=columns;c++){
-    const v=y/rows,u=c/columns;
-    p.push(x+(u-.5)*width*(.91+v*.15)+v*slant,top-(top-bottom)*v,
-      z+Math.pow(v,1.55)*1.39+Math.sin(u*36+v*4)*.071);
-    uv.push(u,v);
-    if(y<rows&&c<columns){
-      const n=y*(columns+1)+c;
-      i.push(n,n+columns+1,n+1,n+1,n+columns+1,n+columns+2);
-    }
+  const bottom=poolBed(ctx,p);object.add(bottom.object);poolUpdates.push(bottom.update);
+ }
+ // Cascade over two existing stone weirs at the north of the west court.
+ const x=-43;
+ // Deep, connected cisterns instead of water laid over solid top slabs.
+ m.platform(M.wet,x,-.4,-7.1,28,7.0,8.58);
+ m.platform(M.wet,x,-.4,-13.35,28,6.6,8.58);
+ m.stone(M.wet,x,8.20,-9.92,26.8,.16,13.96,0,0);
+ // Sill at actual hydraulic lip, continuous crest across every channel.
+ m.stone(M.wet,x,8.52,-3.15,28,.67,1.0,0,0);
+ m.platform(M.wet,x,-.4,.1,28,8.4,3.28);
+ m.stone(M.wet,x,2.94,.1,26.6,.14,8.4,0,0);
+ m.stone(M.wet,x,3.25,4.72,28,.59,1.0,0,0);
+ for(const s of [-1,1]){
+  m.stone(M.wet,x+s*13.46,3.25,.05,.88,.92,9.12,0,0);
+  m.stone(M.wet,x+s*13.45,9.04,-13.4,.82,1.70,6.9,0,0);
+ }
+ m.wall(M.wet,x,8.20,-16.82,27.5,2.10,.78,0,0,.52);
+ // Lower receiving basin connects the first fall to the second lip.
+ const lower=ctx.mobile?new THREE.Mesh(new THREE.PlaneGeometry(26.02,9.18),M.water):poolSurface(ctx,{x,y:3.56,z:.62,w:26.02,d:9.18,header:true});
+ if(ctx.mobile){lower.rotation.x=-Math.PI/2;lower.position.set(x,3.56,.62);}
+ lower.name='Connected middle receiving basin';object.add(lower);
+ for(const s of [-1,1]){
+  for(let k=0;k<3;k++){
+   const xx=x+s*(12.8-k*.21);
+   m.stone(M.limestone,xx,1.1+k*1.14,4.25,1.7-k*.25,.85,1.32,0,.06);
   }
-  return surface(p,uv,i);
-}
-
-function fallMaterial(time) {
-  return new T.ShaderMaterial({
-    transparent:true,depthWrite:false,side:T.DoubleSide,
-    uniforms:{time},
-    vertexShader:`varying vec2 coord; varying float depth; uniform float time;
-      void main(){coord=uv;vec3 p=position; p.z+=sin(uv.y*31.-time*5.+uv.x*24.)*.05*uv.y;
-      vec4 q=modelViewMatrix*vec4(p,1.);depth=-q.z;gl_Position=projectionMatrix*q;}`,
-    fragmentShader:shared+`
-      varying vec2 coord; varying float depth; uniform float time;
-      void main(){
-        vec2 p=coord;
-        float seam=noise(vec2(p.x*58.+sin(p.y*8.)*.42,p.y*5.-time*2.2));
-        float foam=noise(vec2(p.x*21.,p.y*8.-time*3.1))*.55+seam*.45;
-        float silk=.55+.45*sin(p.x*340.+3.1*noise(vec2(p.x*83.,p.y*13.-time*4.1)));
-        float edges=smoothstep(0.,.13,p.x)*smoothstep(1.,.85,p.x);
-        float a=edges*mix(.24,.77,smoothstep(.31,.79,foam+.1*silk));
-        a*=smoothstep(1.0,.88,p.y)*smoothstep(0.,.042,p.y);
-        vec3 col=mix(vec3(.22,.38,.35),vec3(1.73,1.95,1.75),smoothstep(.25,.90,foam+.15*silk));
-        col=mix(col,vec3(.22,.40,.34),1.-exp(-depth*depth*.00008));
-        gl_FragColor=vec4(col,a);
-      }`
-  });
-}
-
-function dropletField(time,rng,fall,count) {
-  const p=[], params=[];
-  for(let i=0;i<count;i++){
-    p.push(fall[0]+rng.between(-4.5,4.5),0,fall[2]+rng.between(.2,2.7));
-    params.push(rng.next(),rng.between(.45,1.35),rng.between(.04,.24),rng.next());
-  }
-  const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute(p,3));
-  g.setAttribute('params',new T.Float32BufferAttribute(params,4));
-  const material=new T.ShaderMaterial({
-    transparent:true,depthWrite:false,uniforms:{time},
-    vertexShader:`uniform float time; attribute vec4 params; varying float fade; varying float q;
-      void main(){
-        vec3 p=position;
-        float u=fract(params.x+time*params.y*.47);
-        p.y=params.w>.65?11.35*(1.-u*u)-.57:-.57+sin(u*3.14159)*params.y*1.75;
-        p.z+=u*(params.w>.65?1.6:4.2); p.x+=u*2.1*(params.w-.48);
-        vec4 mv=modelViewMatrix*vec4(p,1.); q=params.w;
-        gl_PointSize=clamp(params.z*510./max(1.,-mv.z),.9,17.);
-        fade=sin(u*3.14159)*smoothstep(.17,.81,-mv.z);
-        gl_Position=projectionMatrix*mv;
-      }`,
-    fragmentShader:`varying float fade,q;
-      void main(){vec2 p=gl_PointCoord-.5; float d=length(vec2(p.x*1.2,p.y));
-      float a=(1.-smoothstep(.05,.49,d))*fade*(.15+q*.46);
-      gl_FragColor=vec4(1.25,1.54,1.36,a);}`
-  });
-  const points=new T.Points(g,material);
-  points.frustumCulled=false;
-  return points;
-}
-
-function foamMaterial(time) {
-  return new T.ShaderMaterial({
-    transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time},
-    vertexShader:`varying vec2 coord;
-      void main(){coord=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:shared+`
-      varying vec2 coord; uniform float time;
-      void main(){vec2 p=(coord-.5)*2.; float d=length(p);
-        float c=noise(vec2(p.x*17.,p.y*15.-time*.47))*.69+noise(p*42.+time*.67)*.31;
-        float rip=.5+.5*sin(d*49.-time*3.2+5.*c);
-        float a=(1.-smoothstep(.12,1.,d))*smoothstep(.46,.72,c+(.14*rip));
-        gl_FragColor=vec4(.69,.86,.75,a*.67);
-      }`
-  });
-}
-
-export async function build({time,site,rng,preset}) {
-  const result=layer('hydrology'),g=result.object,planes=[];
-  const reflection={texture:{value:null},matrix:{value:new T.Matrix4()},active:{value:0}};
-  for(const pool of [site.westPool,site.archivePool]){
-    const water=mesh(g,poolGeometry(pool),waterMaterial(time,reflection,pool.y),undefined,undefined,undefined,false);
-    water.renderOrder=2;
-    planes.push(water);
-  }
-  const [x,top,z]=site.cascadeLip;
-  const sheets=[
-    sheetGeometry(x,top,z,5.35,-.55,.32),
-    sheetGeometry(x-2.9,top-.33,z-.52,1.53,-.54,-.5),
-    sheetGeometry(x+2.85,top-.1,z-.14,1.82,-.54,.53),
-    sheetGeometry(x+4.25,top-2.4,z-.35,.56,-.54,.8),
-    sheetGeometry(x-4.8,top-1.51,z-.74,.47,-.54,-.53)
-  ];
-  for(const geometry of sheets) mesh(g,geometry,fallMaterial(time),undefined,undefined,undefined,false).renderOrder=3;
-  const foam=foamMaterial(time);
-  for(let i=0;i<12;i++){
-    const dx=rng.between(-5,5),dz=rng.between(.9,6.4);
-    mesh(g,new T.PlaneGeometry(rng.between(1.3,4.6),rng.between(1.45,4.8)),foam,
-      [x+dx,site.westPool.y+.015+i*.001,z+dz],[1,1,1],[-Math.PI/2,0,rng.between(-1,1)],false).renderOrder=4;
-  }
-  const mist=dropletField(time,rng,site.cascadeLip,Math.floor(1800*preset.foliage));
-  mist.renderOrder=5;
-  g.add(mist);
-  result.reflection=reflection;
-  result.planes=planes;
-  result.reflectors=planes;
-  result.reflectorLevel=(site.westPool.y+site.archivePool.y)/2;
-  result.anchors.cascadeLip=site.cascadeLip;
-  result.anchors.pools=[site.westPool,site.archivePool];
-  return result;
+  m.stone(M.basalt,x+s*13.1,5.75,-3.8,1.65,5.5,2.0,0,.055);
+  m.stone(M.limestone,x+s*13.1,8.69,-3.8,2.05,.31,2.3,0,.02);
+  relief(ctx,b,x+s*13.1,6.9,-2.70,.58,M.limestone);
+ }
+ for(const off of [-12,-6.3,.9,8.3,13]){
+  relief(ctx,b,x+off,7.37,-2.70,.46,M.limestone);
+  relief(ctx,b,x+off,2.6,5.16,.34,M.basalt);
+ }
+ // Visible elevated header cistern with stone intake openings. The feeder
+ // apron joins the exact start of the existing gravity-driven upper streams.
+ const feeder=new THREE.Group();feeder.name='Elevated stone aqueduct and header reservoir';
+ const capY=10.43, backZ=-9.72;
+ // Open partition: the upstream cistern feeds these unobstructed sluices.
+ // No solid wall behind the ports. Water passes beneath their lintels.
+ for(const s of [-1,1]){
+  m.stone(M.basalt,x+s*13.45,9.26,-6.64,.55,.82,7.0,0,.008);
+  m.stone(M.limestone,x+s*13.45,9.75,-6.64,.83,.19,7.0,0,.008);
+ }
+ // Five open sluices feed the reservoir; piers occupy the gaps, not the openings.
+ const ports=CASCADE_STREAMS.map(s=>({x:x+s.offset,w:Math.min(s.width*.66,2.7)}));
+ let left=x-13.65;
+ for(const port of ports){
+  const right=port.x-port.w*.5;
+  if(right>left)m.stone(M.wet,(left+right)*.5,9.28,backZ,right-left,1.80,.85,0,.008);
+  m.stone(M.limestone,port.x,10.19,backZ,port.w+.28,.40,1.05,0,.006);
+  left=port.x+port.w*.5;
+ }
+ if(left<x+13.65)m.stone(M.wet,(left+x+13.65)*.5,9.28,backZ,x+13.65-left,1.80,.85,0,.008);
+ for(let i=0;i<15;i++)m.stone(M.limestone,x-12.6+i*1.8,capY,backZ,1.78,.24,1.34,0,.006);
+ const feedMat=M.water.clone();feedMat.onBeforeCompile=M.water.onBeforeCompile;feedMat.customProgramCacheKey=M.water.customProgramCacheKey;feedMat.metalness=0;feedMat.roughness=.23;feedMat.opacity=.96;
+ const sheet=new THREE.Mesh(new THREE.PlaneGeometry(26.1,14.0,1,1),feedMat);
+ sheet.rotation.x=-Math.PI/2;sheet.position.set(x,8.91,-9.68);sheet.name='Visible connected upper reservoir water';
+ if(!ctx.mobile){
+  const header=poolSurface(ctx,{x,y:8.91,z:-9.68,w:26.1,d:14.0,header:true});
+  header.name='V12D connected upstream cistern and spillway';feeder.add(header);sheet.geometry.dispose();feedMat.dispose();
+ }else feeder.add(sheet);
+ object.add(feeder);
+ const cascade=cascadeFlow(ctx);object.add(cascade.object);
+ object.add(m.finish(),b.build({name:'water reliefs'}),aquaticPlants(ctx),poolCauseway(ctx));
+ return {object,update:t=>{cascade.update(t);for(const f of poolUpdates)f(t);},anchors:{waterfalls:[-43,5,5]}};
 }

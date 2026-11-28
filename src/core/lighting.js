@@ -1,52 +1,77 @@
-import * as T from 'three';
-import {sunDirection} from './env.js';
+import * as THREE from 'three';
+import { ENV, G, sunDir } from './env.js';
+import { SKY_UNIFORMS } from './sky.js';
 
-let patched=false;
-function stabilizeShadowKernel() {
-  if(patched) return;
-  // Fixed PCF rotation adapted from Golden Temple src/core/fog.js (MIT).
-  const source=T.ShaderChunk.shadowmap_pars_fragment;
-  const pattern=/interleavedGradientNoise\( gl_FragCoord\.xy \)\s*\*\s*PI2/g;
-  if(!pattern.test(source)) throw new Error('Directional shadow shader changed');
-  T.ShaderChunk.shadowmap_pars_fragment=source.replace(pattern,'0.78539816');
-  patched=true;
+// ---------------------------------------------------------------------------
+// Sun (directional, shadowed), and image based ambient light captured from the
+// procedural sky (and optionally the built scene) through PMREM.
+// ---------------------------------------------------------------------------
+
+export function createSun(scene, { mapSize = 4096 } = {}) {
+  const sun = new THREE.DirectionalLight(ENV.sunColor.clone(), ENV.sunIntensity);
+  sun.name = 'sun';
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(mapSize, mapSize);
+  sun.shadow.bias = -0.00009;
+  sun.shadow.normalBias = 0.020;
+  sun.shadow.radius = 1.0;
+  const cam = sun.shadow.camera;
+  cam.near = 1;
+  cam.far = 900;
+  scene.add(sun);
+  const bounce=new THREE.HemisphereLight(new THREE.Color().setRGB(.51,.69,1),new THREE.Color().setRGB(.29,.37,.26),.27);
+  bounce.name='Cool open-sky and warm forest-floor diffuse bounce';scene.add(bounce);
+  scene.add(sun.target);
+  sun.userData.baseDir = sunDir.clone();
+  fitSunShadow(sun, new THREE.Vector3(0, 0, 0), 90);
+  return sun;
 }
 
-export function makeLighting(scene,preset) {
-  stabilizeShadowKernel();
-  const hemisphere=new T.HemisphereLight('#e0f5da','#6a684f',1.75);
-  const sun=new T.DirectionalLight('#fff0ce',3.25);
-  sun.castShadow=true;
-  sun.shadow.mapSize.set(preset.shadow,preset.shadow);
-  sun.shadow.normalBias=.09;
-  sun.shadow.bias=-.00024;
-  sun.shadow.radius=2.3;
-  const bounce=new T.DirectionalLight('#adcbbf',.76);
-  bounce.position.set(20,17,17);
-  scene.add(sun,sun.target,hemisphere,bounce);
-  const right=new T.Vector3().crossVectors(sunDirection,new T.Vector3(0,1,0)).normalize();
-  const up=new T.Vector3().crossVectors(right,sunDirection).normalize();
-  const center=new T.Vector3(), direction=new T.Vector3(), cam=sun.shadow.camera;
-  return (sample,tap)=>{
-    const {shadowRadius:radius, underground}=sample;
-    const step=radius*2/preset.shadow;
-    center.fromArray(sample.shadowCenter);
-    // Keep the frustum aligned with whole shadow texels in the fixed light basis.
-    for(const axis of [right,up]){
-      const projected=center.dot(axis);
-      center.addScaledVector(axis,Math.round(projected/step)*step-projected);
-    }
-    direction.copy(sunDirection).addScaledVector(right,tap.sunX).addScaledVector(up,tap.sunY).normalize();
-    sun.target.position.copy(center);
-    sun.position.copy(center).addScaledVector(direction, radius+52);
-    cam.left=cam.bottom=-radius;
-    cam.right=cam.top=radius;
-    cam.near=.15;
-    cam.far=2*radius+92;
-    cam.updateProjectionMatrix();
-    sun.intensity=underground?0.0:3.25;
-    sun.castShadow=!underground;
-    hemisphere.intensity=underground?.35:1.75;
-    bounce.intensity=underground?.17:.76;
-  };
+// Fit the shadow frustum around a sphere (center, radius). Called per shot so the
+// 4k shadow map is spent where the camera looks. `jitter` (vec2, radians) offsets
+// the sun direction inside the solar disc for soft penumbrae across sub-frames.
+export function fitSunShadow(sun, center, radius, jitter = null) {
+  const d = sunDir.clone();
+  if (jitter) {
+    const up = new THREE.Vector3(0, 1, 0);
+    const right = new THREE.Vector3().crossVectors(d, up).normalize();
+    const up2 = new THREE.Vector3().crossVectors(right, d).normalize();
+    d.addScaledVector(right, jitter.x).addScaledVector(up2, jitter.y).normalize();
+  }
+  sun.position.copy(center).addScaledVector(d, 400);
+  sun.target.position.copy(center);
+  sun.target.updateMatrixWorld();
+  const cam = sun.shadow.camera;
+  cam.left = -radius; cam.right = radius; cam.top = radius; cam.bottom = -radius;
+  cam.near = 400 - radius * 1.6 - 110; cam.far = 400 + radius * 1.6;
+  if (cam.near < 1) cam.near = 1;
+  cam.updateProjectionMatrix();
+  sun.shadow.needsUpdate = true;
+}
+
+// Render a cube map at `position` of everything in `scene` (or just the sky) and
+// convert it into a PMREM environment texture.
+export function captureEnvironment(renderer, scene, position, { size = 256, near = 0.5, far = 5000, hideSunDisc = true, layers = null } = {}) {
+  const rt = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: false });
+  const cubeCam = new THREE.CubeCamera(near, far, rt);
+  cubeCam.position.copy(position);
+  if (layers) cubeCam.layers.mask = layers;
+  const prevDisc = SKY_UNIFORMS.uSunDisc.value;
+  if (hideSunDisc) SKY_UNIFORMS.uSunDisc.value = 0.0;
+  const prevTarget = renderer.getRenderTarget();
+  cubeCam.update(renderer, scene);
+  renderer.setRenderTarget(prevTarget);
+  SKY_UNIFORMS.uSunDisc.value = prevDisc;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromCubemap(rt.texture).texture;
+  pmrem.dispose();
+  rt.dispose();
+  return env;
+}
+
+export function captureSkyEnvironment(renderer, sky) {
+  const s = new THREE.Scene();
+  const clone = sky.clone();
+  s.add(clone);
+  return captureEnvironment(renderer, s, new THREE.Vector3(0, 2, 0), { size: 256 });
 }
