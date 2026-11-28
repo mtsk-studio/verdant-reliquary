@@ -1,0 +1,130 @@
+{
+  "commit": "4bea245b081df239e4be8e13aadc4bdcceecdb32",
+  "bundle": "06a4d0b725e5a459a9a8033c03c30ca13e72c1800afc46e7f5f318a70290bb0a",
+  "seconds": 642.5926189329998,
+  "frames": [
+    {
+      "file": "01-forgotten-sanctuary.png",
+      "shot": 0,
+      "time": 5.0,
+      "width": 3840,
+      "height": 2160,
+      "spp": 32,
+      "bytes": 15140329,
+      "sha256": "3d8464e50f5fa15a1773fce9f1d6d61b5817700e598cf33793efec886a2e605f",
+      "published_file": "01-forgotten-sanctuary.jpg",
+      "published_sha256": "c1d0d2016015800c71de08f967858c5c32c5f2998975426b35b5acf1098dfec6"
+    },
+    {
+      "file": "02-roots-of-the-ancients.png",
+      "shot": 1,
+      "time": 5.2,
+      "width": 3840,
+      "height": 2160,
+      "spp": 32,
+      "bytes": 12250180,
+      "sha256": "d9d3a2c6f7ef602c70f80f45bba349691d50fb18ccf7758aaffb60305a458492",
+      "published_file": "02-roots-of-the-ancients.jpg",
+      "published_sha256": "df470a980c71fafc9fcd98a7e583267465c54ea2dda39a95c0475832b52f22a7"
+    },
+    {
+      "file": "03-cascading-court.png",
+      "shot": 2,
+      "time": 3.2,
+      "width": 3840,
+      "height": 2160,
+      "spp": 32,
+      "bytes": 16104612,
+      "sha256": "314d0cbfcc6bd65186591892eb6e27b19f6479cf46f31b288f4be6a2c0370c62",
+      "published_file": "03-cascading-court.jpg",
+      "published_sha256": "08a48db1d28d9ed43dc1efa7f5250746f01a0d69a9b4598ed238504c60e1ab3a"
+    },
+    {
+      "file": "04-silent-guardians.png",
+      "shot": 3,
+      "time": 3.0,
+      "width": 3840,
+      "height": 2160,
+      "spp": 32,
+      "bytes": 12143781,
+      "sha256": "398182bbd9e44227035f090a12168f6cc60ba929cb06c13651b331cdef12cfe4",
+      "published_file": "04-silent-guardians.jpg",
+      "published_sha256": "994669fd429bbe2ca8da9491d635a1dd8ad6f41849c4c438217797e84b36961e"
+    },
+    {
+      "file": "05-emerald-passage.png",
+      "shot": 4,
+      "time": 3.0,
+      "width": 3840,
+      "height": 2160,
+      "spp": 32,
+      "bytes": 12952275,
+      "sha256": "c673f9b7a0c4c462afda84a5cb267856705960deb16f983ade78833b9fffce80",
+      "published_file": "05-emerald-passage.jpg",
+      "published_sha256": "10ae64b3e35bb59fc8a843777f84226fdb4c61cc7fb2267e07779dcdcd003506"
+    },
+    {
+      "file": "verdant-v13-aerial-4k.png",
+      "view": "Aerial overview",
+      "camera": "40,100,145",
+      "look": "0,13,16",
+      "fov": 43,
+      "time": 63,
+      "width": 3840,
+      "height": 2160,
+      "spp": 32,
+      "bytes": 16164019,
+      "sha256": "73e19b15bf2e9316e94a8a4e0a68298f1d719c0a03b6f1e143a6634ce11fe189",
+      "published_file": "06-aerial-overview.jpg",
+      "published_sha256": "1c29505948abcac804843a1c6b3735d30888a8fa11352d9b7a0a2cdafe431f16"
+    },
+    {
+      "file": "07-inner-reliquary.png",
+      "shot": 6,
+      "time": 3.0,
+      "width": 3840,
+      "height": 2160,
+      "spp": 32,
+      "bytes": 14962408,
+      "sha256": "152bb80f2daa9fba51b2b4b7a3427acfab74e203e1e7b1448a9d3f13812f4ff5",
+      "published_file": "07-inner-reliquary.jpg",
+      "published_sha256": "f2043f8f1fab090e7f0d8a05d76b402b698ddcc2b176223a0bc110bb755b8dd0"
+    },
+    {
+      "file": "08-drowned-archive.png",
+      "shot": 7,
+      "time": 2.4,
+      "width": 3840,
+      "height": 2160,
+      "spp": 32,
+      "bytes": 12733646,
+      "sha256": "bb39529960364b60daf982248c994de88c406241fe02d5367d6c823ba19ecb15",
+      "published_file": "08-drowned-archive.jpg",
+      "published_sha256": "3db9b1ae3d9a6ef76718b61a475b1527c7800dbcbcdbbe7826d8ea04c4515a03"
+    },
+    {
+      "file": "09-beneath-the-canopy.png",
+      "shot": 8,
+      "time": 3.5,
+      "width": 3840,
+      "height": 2160,
+      "spp": 32,
+      "bytes": 9689037,
+      "sha256": "2c7a766903bde62571647c305b64f9a24328b46e7d638ce96af7d4712e403caf",
+      "published_file": "09-beneath-the-canopy.jpg",
+      "published_sha256": "5c41456100bbc092bdd8ff3b3e164d4549bb296a66360d1899ed1014eeedcaa4"
+    },
+    {
+      "file": "10-lost-world.png",
+      "shot": 9,
+      "time": 5.5,
+      "width": 3840,
+      "height": 2160,
+      "spp": 32,
+      "bytes": 16210321,
+      "sha256": "1a02d7b79f380eb164762856396c9bd155cdbc74acca7d11ba75b2eeb1202f4a",
+      "published_file": "10-lost-world.jpg",
+      "published_sha256": "19f72daaddc6c5f7a573780eea5c81c0be3388fcd56ab1d64acd9178f75c2d18"
+    }
+  ]
+}

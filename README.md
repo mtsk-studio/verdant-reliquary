@@ -6,9 +6,39 @@ A fictional Mesoamerican-inspired civilization, half preserved and half reclaime
 
 [![Three.js](https://img.shields.io/badge/Three.js-r186-111111)](https://threejs.org/) [![WebGL](https://img.shields.io/badge/WebGL-2-990000)](https://www.khronos.org/webgl/) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
+## Render gallery
+
+Ten native 4K (3840 × 2160) views rendered directly from the verified V13 production source on an NVIDIA Tesla T4, with 32 samples per frame. Click any image to inspect its full-resolution JPEG.
+
+<a href="docs/gallery/01-forgotten-sanctuary.jpg"><img src="docs/gallery/01-forgotten-sanctuary.jpg" width="100%" alt="The Forgotten Sanctuary"></a>
+
+**The Forgotten Sanctuary**
+
+| Roots of the Ancients | The Cascading Court |
+| --- | --- |
+| <a href="docs/gallery/02-roots-of-the-ancients.jpg"><img src="docs/gallery/02-roots-of-the-ancients.jpg" width="100%" alt="Roots of the Ancients"></a> | <a href="docs/gallery/03-cascading-court.jpg"><img src="docs/gallery/03-cascading-court.jpg" width="100%" alt="The Cascading Court"></a> |
+
+| The Silent Guardians | The Emerald Passage |
+| --- | --- |
+| <a href="docs/gallery/04-silent-guardians.jpg"><img src="docs/gallery/04-silent-guardians.jpg" width="100%" alt="The Silent Guardians"></a> | <a href="docs/gallery/05-emerald-passage.jpg"><img src="docs/gallery/05-emerald-passage.jpg" width="100%" alt="The Emerald Passage"></a> |
+
+| Aerial Overview | The Inner Reliquary |
+| --- | --- |
+| <a href="docs/gallery/06-aerial-overview.jpg"><img src="docs/gallery/06-aerial-overview.jpg" width="100%" alt="Aerial Overview"></a> | <a href="docs/gallery/07-inner-reliquary.jpg"><img src="docs/gallery/07-inner-reliquary.jpg" width="100%" alt="The Inner Reliquary"></a> |
+
+| The Drowned Archive | Beneath the Canopy |
+| --- | --- |
+| <a href="docs/gallery/08-drowned-archive.jpg"><img src="docs/gallery/08-drowned-archive.jpg" width="100%" alt="The Drowned Archive"></a> | <a href="docs/gallery/09-beneath-the-canopy.jpg"><img src="docs/gallery/09-beneath-the-canopy.jpg" width="100%" alt="Beneath the Canopy"></a> |
+
+<a href="docs/gallery/10-lost-world.jpg"><img src="docs/gallery/10-lost-world.jpg" width="100%" alt="The Lost World"></a>
+
+**The Lost World**
+
+[Render provenance and image checksums](docs/gallery/manifest.json).
+
 ## Production version
 
-This is the **V13 production source** used to create the 70-second 1920 × 1080, 24 fps cinematic (1,680 frames). The earlier 64K image used a separate V7 revision. The November 23 prototype is superseded. Source files are verified against the original production archive; rendered media and generated build artifacts are excluded. [Source provenance](docs/PROVENANCE.json) records the original archive and bundle hashes.
+This is the **V13 production source** used to create the 70-second 1920 × 1080, 24 fps cinematic (1,680 frames). The earlier 64K image used a separate V7 revision. The November 23 prototype is superseded. Source files are verified against the original production archive; only the curated README gallery is included; videos and generated build artifacts are excluded. [Source provenance](docs/PROVENANCE.json) records the original archive and bundle hashes.
 
 ## Quick start
 
