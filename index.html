@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101913">
+  <meta name="description" content="A procedurally built rainforest sanctuary in ten cinematic shots.">
+  <title>The Verdant Reliquary</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <main id="viewer" aria-label="The Verdant Reliquary preview">
+    <canvas id="scene" aria-label="Procedural rainforest sanctuary">This experience requires WebGL 2.</canvas>
+    <div id="loading" role="status">Building the sanctuary…</div>
+    <pre id="error" role="alert" hidden></pre>
+    <div id="interface" hidden>
+      <header class="title">
+        <p class="eyebrow">A procedural rainforest film</p>
+        <h1>The Verdant<br>Reliquary</h1>
+      </header>
+      <aside class="controls" aria-label="Preview controls">
+        <section class="playback" aria-label="Shot playback">
+          <label class="eyebrow" for="shot">Camera</label>
+          <select id="shot"></select>
+          <div class="timeline">
+            <label class="sr-only" for="time">Shot time</label>
+            <input id="time" type="range" min="0" max="7" step="0.001" value="0">
+            <output id="clock" for="time">0.0 / 7.0 s</output>
+          </div>
+          <div class="buttons">
+            <button id="play" type="button">Play shot</button>
+            <button id="orbit" type="button" aria-pressed="false">Orbit</button>
+          </div>
+        </section>
+        <details id="settings">
+          <summary>View settings</summary>
+          <div class="settings-grid">
+            <label for="quality">Quality</label>
+            <select id="quality"><option>draft</option><option>preview</option><option>final</option></select>
+            <label for="resolution">Resolution</label>
+            <select id="resolution"><option value="">Auto</option><option value="640x360">640 × 360</option>
+              <option value="960x540">960 × 540</option><option value="1280x720">1280 × 720</option>
+              <option value="1920x1080">1920 × 1080</option></select>
+            <label for="modules">World modules</label>
+            <select id="modules"></select>
+            <label for="debug">Camera and stats</label>
+            <input id="debug" type="checkbox">
+          </div>
+        </details>
+      </aside>
+      <p id="orbit-hint" hidden>Drag to orbit · scroll to zoom · right-drag to pan</p>
+      <pre id="diagnostics" hidden></pre>
+    </div>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

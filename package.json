@@ -1,0 +1,11 @@
+{
+  "name":"the-verdant-reliquary", "version":"1.0.0", "private":true, "type":"module", "license":"MIT",
+  "engines":{"node":">=22.12.0"},
+  "scripts":{
+    "dev":"vite --host 127.0.0.1", "build":"vite build", "preview":"vite preview --host 127.0.0.1", "test":"node --test tests", "verify":"node tools/verify.mjs",
+    "snap":"node tools/snap.mjs", "sheet":"node tools/sheet.mjs", "render":"node tools/render.mjs", "encode":"node tools/encode.mjs",
+    "camcheck":"node tools/camcheck.mjs", "flickercheck":"node tools/flickercheck.mjs", "splice":"node tools/splice.mjs", "stats":"node tools/stats.mjs"
+  },
+  "dependencies":{"three":"0.186.1"},
+  "devDependencies":{"puppeteer-core":"25.13.0","vite":"8.3.4"}
+}

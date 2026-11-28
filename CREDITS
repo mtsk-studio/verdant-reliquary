@@ -1,0 +1,33 @@
+THE VERDANT RELIQUARY
+
+The sanctuary, its fictional signs, site plan, set dressing, procedural models,
+materials and shot choreography were created for this project. Geometry and
+surface detail are generated in code.
+
+Technical reference
+Golden Temple by Leon Lin, copyright (c) 2026 Leon Lin, MIT.
+https://github.com/Leonxlnx/golden-temple
+
+Reference source to local implementation
+- src/core/fog.js -> src/core/lighting.js. Adapted the fixed rotation for
+  three.js PCF shadow filtering.
+- src/main.js and docs/ARCHITECTURE.md -> src/core/sampling.js,
+  src/core/renderer.js and src/core/post.js. Applied fixed-index Halton
+  positions, shutter stratification, sun-disc sampling and HDR accumulation.
+  The passes, sampling implementation and grading here are project code.
+- src/core/materials.js -> src/core/materials.js. Technical reference for
+  extending Three.js PBR via chunk hooks.
+- src/main.js and src/layout.js -> src/core/world.js and src/layout.js.
+  Technical reference for anchor finalization and a common module contract.
+- tools/snap.mjs, tools/render.mjs and tools/lib/chrome.mjs ->
+  tools/lib/capture.mjs and tools/lib/bin.mjs. Technical reference for
+  Puppeteer capture and Windows ANGLE D3D11 configuration.
+- tools/lumaflicker.mjs and tools/flickercheck.mjs -> tools/flickercheck.mjs.
+  Technical reference for cut-aware temporal diagnostics.
+
+Three.js by the three.js authors, MIT. The mirror camera's oblique clip
+projection in src/core/renderer.js follows three/addons/objects/Reflector.js.
+See node_modules/three/LICENSE or https://github.com/mrdoob/three.js.
+
+Vite and Puppeteer are used as build and capture dependencies. FFmpeg and
+Chromium are external executables. Their licenses accompany their distributions.
