@@ -6,6 +6,17 @@ A fictional Mesoamerican-inspired civilization, half preserved and half reclaime
 
 [![Three.js](https://img.shields.io/badge/Three.js-r186-111111)](https://threejs.org/) [![WebGL](https://img.shields.io/badge/WebGL-2-990000)](https://www.khronos.org/webgl/) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
+## Native 64K render
+
+[**Download the original 64K lossless PNG (1.79 GiB)**](https://github.com/mtsk-studio/verdant-reliquary/releases/download/v13-64k/VR-64K.png) | [Release notes and verification](https://github.com/mtsk-studio/verdant-reliquary/releases/tag/v13-64k)
+
+[<img src="docs/gallery/06-aerial-overview.jpg" width="100%" alt="V13 aerial sanctuary composition, 4K preview">](https://github.com/mtsk-studio/verdant-reliquary/releases/download/v13-64k/VR-64K.png)
+
+The downloadable original is 61,440 x 34,560 pixels (2.12 billion pixels), rendered with 256 tiles and losslessly compressed. The image above is a separate 4K composition preview, not the full-resolution asset. The 64K PNG is stored in Releases rather than the Git source tree.
+
+SHA-256: afcd300f80f18204f34ddf2ebfc479bd1423820c8ee2d92a09f51f499ea28305
+
+
 ## Render gallery
 
 Ten native 4K (3840 × 2160) views rendered directly from the verified V13 production source on an NVIDIA Tesla T4, with 32 samples per frame. Click any image to inspect its full-resolution JPEG.
