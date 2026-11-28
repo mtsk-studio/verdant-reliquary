@@ -36,9 +36,14 @@ Ten native 4K (3840 × 2160) views rendered directly from the verified V13 produ
 
 [Render provenance and image checksums](docs/gallery/manifest.json).
 
-## Production version
+## Learn the techniques
 
-This is the **V13 production source** used to create the 70-second 1920 × 1080, 24 fps cinematic (1,680 frames). The earlier 64K image used a separate V7 revision. The November 23 prototype is superseded. Source files are verified against the original production archive; only the curated README gallery is included; videos and generated build artifacts are excluded. [Source provenance](docs/PROVENANCE.json) records the original archive and bundle hashes.
+Want to build your own original procedural world? Start with the [Procedural Cinematic Techniques handbook](Verdant_Techniques/techniques.md). It combines a practical learning route, source-code crosswalk, scene and shader engineering, cinematography, offline rendering, production recovery and an honest retrospective of the actual film.
+
+- [Read the techniques guide](Verdant_Techniques/techniques.md)
+- [Explore the frame-audit evidence](Verdant_Techniques/Frame_Audit/), including contact sheets, measured per-frame statistics and known visual limitations (frames 0-1319; not the full film).
+
+The techniques are transferable to other concepts; the handbook does not require copying Verdant's artistic identity.
 
 ## Quick start
 
