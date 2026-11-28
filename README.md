@@ -6,6 +6,12 @@ A fictional Mesoamerican-inspired civilization, half preserved and half reclaime
 
 [![Three.js](https://img.shields.io/badge/Three.js-r186-111111)](https://threejs.org/) [![WebGL](https://img.shields.io/badge/WebGL-2-990000)](https://www.khronos.org/webgl/) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
+## Finished cinematic
+
+[**View / download The Verdant Reliquary (MP4)**](https://github.com/mtsk-studio/verdant-reliquary/releases/download/v13-64k/Verdant.Reliquary.mp4) | [Final media release](https://github.com/mtsk-studio/verdant-reliquary/releases/tag/v13-64k)
+
+The finished 70-second cinematic is available as the original MP4: 1920 x 1080, 24 fps, 1,680 frames, H.264 video with AAC audio (129 MB). The link opens the release asset for download or playback in a compatible player. No re-encoding has been performed.
+
 ## Native 64K render
 
 [**Download the original 64K lossless PNG (1.79 GiB)**](https://github.com/mtsk-studio/verdant-reliquary/releases/download/v13-64k/VR-64K.png) | [Release notes and verification](https://github.com/mtsk-studio/verdant-reliquary/releases/tag/v13-64k)
