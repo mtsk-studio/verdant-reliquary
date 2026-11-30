@@ -32,7 +32,7 @@ This is a transferable engineering handbook, not a requirement to reproduce the 
    This is a 48-frame, two-second render of the existing film. Compare the result with the [frame-audit case study](#12-actual-v13-audit-0-1319-inclusive-55-seconds).
 6. **Scale only after the small scene works.** Check actual depth-tested subject visibility, geometry and shadow stability, water continuity, memory usage and render throughput. Use sections 8-11 and the checklist in section 15. Increase resolution, detail, samples and duration independently, preserving verified settings. Document hardware limits and unresolved visual defects.
 
-For an AI coding agent, supply your new concept, references and target platform, then paste the directive in section 14. Ask the agent to use the source crosswalk and produce evidence at each gate. Suggested defaults are starting points, not universal performance or quality guarantees.
+For an AI coding agent, supply the handbook and paste the complete [master prompt](prompt.md) linked in section 14. The agent first asks about your original concept, references and target platform before proposing a tailored plan. Ask the agent to use the source crosswalk and produce evidence at each gate. Suggested defaults are starting points, not universal performance or quality guarantees.
 
 ## 0. How to use this document
 
@@ -516,54 +516,7 @@ Historical working-tree documentation (not all published here): docs/PROGRESS.md
 
 ## 14. Copy-ready AI implementation directive
 
-Use the following as a master instruction after specifying the new concept, art references and desired output. It is a prompt template, not a claim of current execution.
-
-~~~text
-Read Verdant_Techniques/techniques.md in full (or its relocated copy) and treat it as the engineering and QA handbook.
-Read the actual reference source and applicable license, current project source,
-lockfile, existing documentation and user brief. Reuse proven rendering
-architecture, not visual identity. Preserve other projects and source files.
-
-Build [ORIGINAL CONCEPT] to [TARGET ART DIRECTION] using the user's references.
-Deliver [RESOLUTION], [FPS], [DURATION], [OUTPUTS], on [PLATFORM/BACKEND].
-Default case if consistent with the brief: deterministic Three.js WebGL2,
-native cinematic 1920x1080, 24fps, 8 subframes, 4x MSAA, linear HDR pipeline,
-10 x 7-second shots; separate preview quality. Do not apply these defaults
-when the user specifies different targets.
-
-Follow five cycles: art/layout/greybox; structure/material/ecology;
-full scene lighting/composition; complete motion draft and QA; immutable
-checkpointed production. For each cycle produce actual native renders,
-tests, measured resource use, and a concise discrepancy table. Do not use
-placeholder output, invented results, fake approvals or triangle counts
-as proof of quality. Consolidate deficiencies and fix causes rather than
-requesting permission for every obvious implementation detail.
-
-Before heavy modeling reserve camera routes, subject visibility corridors,
-occlusion limits and lighting openings. Test all actual geometry and
-animated vegetation, subject-ID/depth masks and real camera samples after
-every population revision. Protect hero readability. Full moving draft
-and final-quality risk excerpts are mandatory BEFORE expensive production.
-
-Use deterministic named RNG, absolute frame time, balanced subframe shutter
-sampling, sample-local depth optics, stable sun/shadow patterns, linear HDR
-accumulation, physically grounded materials, coherent water source/path/
-destination, local IBL and scoped visibility. Profile before increasing
-complexity. Use measured performance and verified hardware. Avoid silently
-changing quality or backend.
-
-Write project-specific manifest, module dependency graph, shot matrix,
-reference crosswalk, risks, test plan, production command, actual outputs,
-and decision log. Freeze exact bundle/hash and obtain authorization before
-production. Keep checkpoint intervals half-open and verify every encoded
-batch and durable destination. Resume only from next unverified frame.
-Do not duplicate, mix revisions, or overwrite approved footage.
-
-At final delivery, decode the entire film, measure all frames, inspect
-actual sheets and moving excerpts, check cuts and batch joins, disclose
-remaining flaws and untested claims. Separate sound after picture lock.
-Never change a final picture-locked project without explicit request.
-~~~
+The complete, updated [AI world-building master prompt](prompt.md) is maintained in one separate file. Copy the entire prompt into an AI coding agent and provide this handbook. It begins with 10-15 concept-discovery questions before implementation, adapts the techniques in this manual to your original world, and specifies detailed art direction, graphics engineering, cinematography, performance, native rendering, recovery and acceptance requirements. You do not need a predefined concept, and the prompt does not require reproducing Verdant's artistic identity.
 
 ## 15. Release checklist (adapt to new scene)
 

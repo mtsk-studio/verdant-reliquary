@@ -6,6 +6,8 @@ A fictional Mesoamerican-inspired civilization, half preserved and half reclaime
 
 [![Three.js](https://img.shields.io/badge/Three.js-r186-111111)](https://threejs.org/) [![WebGL](https://img.shields.io/badge/WebGL-2-990000)](https://www.khronos.org/webgl/) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
+[Finished cinematic](#finished-cinematic) | [64K render](#native-64k-render) | [Make your own world](#want-to-make-your-own) | [Render gallery](#render-gallery) | [Quick start](#quick-start)
+
 ## Finished cinematic
 
 [**View / download The Verdant Reliquary (MP4)**](https://github.com/mtsk-studio/verdant-reliquary/releases/download/v13-64k/Verdant.Reliquary.mp4) | [Final media release](https://github.com/mtsk-studio/verdant-reliquary/releases/tag/v13-64k)
@@ -22,6 +24,18 @@ The downloadable original is 61,440 x 34,560 pixels (2.12 billion pixels), rende
 
 SHA-256: afcd300f80f18204f34ddf2ebfc479bd1423820c8ee2d92a09f51f499ea28305
 
+
+## Want to make your own?
+
+Build an original procedural 3D world instead of recreating the Verdant Reliquary. The engineering behind this project is transferable to different environments, architectural styles and artistic directions.
+
+[**Read the techniques handbook**](Verdant_Techniques/techniques.md) | [**Copy the AI world-building master prompt**](Verdant_Techniques/prompt.md)
+
+The handbook explains geometry, procedural PBR materials, GLSL shaders, environment systems, lighting, camera design, native rendering, optimization and practical production lessons. The master prompt turns those techniques into an actionable workflow for you and your AI coding agent.
+
+Give your AI the handbook and the complete prompt (or links to both files). It starts by asking 10-15 focused discovery questions about your own concept, visual style, environment, architecture, cameras, target platform and deliverables. Once you answer, it can tailor the design and implementation to your world using Three.js, GLSL, WebGL 2 and JavaScript. No particular temple, biome, shot count or story is required.
+
+For hands-on learning, follow the handbook's exercises and explore the [frame-audit evidence](Verdant_Techniques/Frame_Audit/) (frames 0-1319, not the full film). Reuse the engineering and learn from the actual production limitations, rather than copying Verdant's artistic identity.
 
 ## Render gallery
 
@@ -52,15 +66,6 @@ Ten native 4K (3840 × 2160) views rendered directly from the verified V13 produ
 **The Lost World**
 
 [Render provenance and image checksums](docs/gallery/manifest.json).
-
-## Learn the techniques
-
-Want to build your own original procedural world? Start with the [Procedural Cinematic Techniques handbook](Verdant_Techniques/techniques.md). It combines a practical learning route, source-code crosswalk, scene and shader engineering, cinematography, offline rendering, production recovery and an honest retrospective of the actual film.
-
-- [Read the techniques guide](Verdant_Techniques/techniques.md)
-- [Explore the frame-audit evidence](Verdant_Techniques/Frame_Audit/), including contact sheets, measured per-frame statistics and known visual limitations (frames 0-1319; not the full film).
-
-The techniques are transferable to other concepts; the handbook does not require copying Verdant's artistic identity.
 
 ## Quick start
 
