@@ -1,49 +1,39 @@
 # The Verdant Reliquary
 
-**A procedural rainforest sanctuary and cinematic rendering system by MTSK Studio.**
+A 70-second journey through a fictional rainforest sanctuary, built in Three.js by [MTSK Studio](https://github.com/mtsk-studio).
 
-A fictional Mesoamerican-inspired civilization, half preserved and half reclaimed, in a kilometer-scale rainforest valley. All architecture, carved masonry, astronomical tower, tropical vegetation, cascading water and atmospheric effects are generated from code.
+[**Download the film** · MP4, 129 MB](https://github.com/mtsk-studio/verdant-reliquary/releases/download/v13-64k/Verdant.Reliquary.mp4) · [**64K still**](#native-64k-render) · [**Gallery**](#render-gallery) · [**Run locally**](#quick-start)
 
-[![Three.js](https://img.shields.io/badge/Three.js-r186-111111)](https://threejs.org/) [![WebGL](https://img.shields.io/badge/WebGL-2-990000)](https://www.khronos.org/webgl/) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![The Forgotten Sanctuary, the opening view of the valley](docs/gallery/01-forgotten-sanctuary.jpg)](docs/gallery/01-forgotten-sanctuary.jpg)
 
-[Finished cinematic](#finished-cinematic) | [64K render](#native-64k-render) | [Make your own world](#want-to-make-your-own) | [Render gallery](#render-gallery) | [Quick start](#quick-start)
+Across ten shots, the camera moves through a kilometre-wide valley, past carved stone and cascading pools, into the inner chamber and above the canopy. The sanctuary draws on Mesoamerican architecture in an imagined setting.
+
+The terrain, buildings, vegetation and water are generated procedurally. The same scene powers the interactive preview and the offline renderer. **The project is complete.** This repository preserves the film, source and production notes. No further releases or contributions are planned.
 
 ## Finished cinematic
 
-[**View / download The Verdant Reliquary (MP4)**](https://github.com/mtsk-studio/verdant-reliquary/releases/download/v13-64k/Verdant.Reliquary.mp4) | [Final media release](https://github.com/mtsk-studio/verdant-reliquary/releases/tag/v13-64k)
+| [V13 release](https://github.com/mtsk-studio/verdant-reliquary/releases/tag/v13-64k) | Format | Download |
+| --- | --- | --- |
+| Film · 10 shots × 7 seconds | 1920 × 1080 · 24 fps · H.264 + AAC | [MP4 · 129 MB](https://github.com/mtsk-studio/verdant-reliquary/releases/download/v13-64k/Verdant.Reliquary.mp4) |
+| Aerial still | 61,440 × 34,560 · lossless RGB · sRGB | [PNG · 1.79 GiB](https://github.com/mtsk-studio/verdant-reliquary/releases/download/v13-64k/VR-64K.png) |
 
-The finished 70-second cinematic is available as the original MP4: 1920 x 1080, 24 fps, 1,680 frames, H.264 video with AAC audio (129 MB). The link opens the release asset for download or playback in a compatible player. No re-encoding has been performed.
+### Native 64K render
 
-## Native 64K render
+The full aerial view contains 2,123,366,400 pixels. Two NVIDIA Tesla T4 GPUs rendered 256 padded tiles at eight samples per tile. [Open the 4K aerial preview](docs/gallery/06-aerial-overview.jpg) for a smaller view of the composition. For the original PNG, use a viewer that can load large images in tiles.
 
-[**Download the original 64K lossless PNG (1.79 GiB)**](https://github.com/mtsk-studio/verdant-reliquary/releases/download/v13-64k/VR-64K.png) | [Release notes and verification](https://github.com/mtsk-studio/verdant-reliquary/releases/tag/v13-64k)
+<details>
+<summary>Release file checksums (SHA-256)</summary>
 
-[<img src="docs/gallery/06-aerial-overview.jpg" width="100%" alt="V13 aerial sanctuary composition, 4K preview">](https://github.com/mtsk-studio/verdant-reliquary/releases/download/v13-64k/VR-64K.png)
+```text
+cfef75ebce2c82a192a89e4027acb8bf456ed463265fa6d5c8d5fe591820751b  Verdant.Reliquary.mp4
+afcd300f80f18204f34ddf2ebfc479bd1423820c8ee2d92a09f51f499ea28305  VR-64K.png
+```
 
-The downloadable original is 61,440 x 34,560 pixels (2.12 billion pixels), rendered with 256 tiles and losslessly compressed. The image above is a separate 4K composition preview, not the full-resolution asset. The 64K PNG is stored in Releases rather than the Git source tree.
-
-SHA-256: afcd300f80f18204f34ddf2ebfc479bd1423820c8ee2d92a09f51f499ea28305
-
-
-## Want to make your own?
-
-Build an original procedural 3D world instead of recreating the Verdant Reliquary. The engineering behind this project is transferable to different environments, architectural styles and artistic directions.
-
-[**Read the techniques handbook**](Verdant_Techniques/techniques.md) | [**Copy the AI world-building master prompt**](Verdant_Techniques/prompt.md)
-
-The handbook explains geometry, procedural PBR materials, GLSL shaders, environment systems, lighting, camera design, native rendering, optimization and practical production lessons. The master prompt turns those techniques into an actionable workflow for you and your AI coding agent.
-
-Give your AI the handbook and the complete prompt (or links to both files). It starts by asking 10-15 focused discovery questions about your own concept, visual style, environment, architecture, cameras, target platform and deliverables. Once you answer, it can tailor the design and implementation to your world using Three.js, GLSL, WebGL 2 and JavaScript. No particular temple, biome, shot count or story is required.
-
-For hands-on learning, follow the handbook's exercises and explore the [frame-audit evidence](Verdant_Techniques/Frame_Audit/) (frames 0-1319, not the full film). Reuse the engineering and learn from the actual production limitations, rather than copying Verdant's artistic identity.
+</details>
 
 ## Render gallery
 
-Ten native 4K (3840 × 2160) views rendered directly from the verified V13 production source on an NVIDIA Tesla T4, with 32 samples per frame. Click any image to inspect its full-resolution JPEG.
-
-<a href="docs/gallery/01-forgotten-sanctuary.jpg"><img src="docs/gallery/01-forgotten-sanctuary.jpg" width="100%" alt="The Forgotten Sanctuary"></a>
-
-**The Forgotten Sanctuary**
+The opening image and the nine views below were rendered at 3840 × 2160 with 32 samples per frame. Select an image to open the full-size JPEG. The [gallery manifest](docs/gallery/manifest.json) records each camera time, sample count and image checksum.
 
 | Roots of the Ancients | The Cascading Court |
 | --- | --- |
@@ -65,33 +55,39 @@ Ten native 4K (3840 × 2160) views rendered directly from the verified V13 produ
 
 **The Lost World**
 
-[Render provenance and image checksums](docs/gallery/manifest.json).
-
 ## Quick start
 
-Requires Node.js 22.12+, WebGL 2, and Chromium/Chrome/Edge/Brave. Video rendering additionally requires FFmpeg and FFprobe. A hardware GPU is recommended.
+The film and gallery need no setup. To explore the scene locally, use Node.js 22.12 or newer and a browser with hardware-accelerated WebGL 2. The full forest can take time to generate.
 
 ```sh
 git clone https://github.com/mtsk-studio/verdant-reliquary.git
 cd verdant-reliquary
 npm ci
-npm test
-npm run build
 npm run dev
 ```
 
-Open http://localhost:5173/. The preview supports shot selection, playback, scrubbing, orbit, quality controls, and module isolation.
+Open [the interactive viewer](http://localhost:5173/) for free orbit or [start the ten-shot sequence](http://localhost:5173/?mode=dev&play). For a lighter first look, [load just the terrain and sanctuary](http://localhost:5173/?mode=dev&modules=terrain,sanctuary&shot=0&t=3&w=640&h=360&q=preview&smap=512&probeSize=128).
+
+| Control | Action |
+| --- | --- |
+| Drag or scroll in free orbit | Rotate or zoom the camera |
+| **1** through **9**, then **0** | Play shots 1 through 10 |
+| **Space** | Start playback, pause or resume |
+| **F** | Return to free orbit |
+| **C** | Copy the current camera coordinates |
+| **Shot time** | Pause and scrub within the selected shot |
+
+Use shortcuts with focus outside the controls. Choose a resolution, quality or set of world modules and select **Rebuild with settings** to apply them.
 
 ## Rendering
 
-Keep the Vite server running in another terminal. Capture queries use zero-based shot indices.
+With the local server running, open another terminal in the project folder. The capture tools use an installed Chromium-based browser. This example renders a small preview of the opening shot.
 
 ```sh
-node tools/snap.mjs "shot=0&t=5&w=3840&h=2160&spp=8&q=final&v8=1&probeSize=256" out/sanctuary-4k.png
-node tools/render.mjs --w 1920 --h 1080 --fps 24 --spp 8 --from 0 --to 1680 --out out/verdant-v13.mp4 --crf 14 --preset medium --extra "v8=1&q=final&probeSize=256&cool=0&restEvery=0" --timeout 900
+node tools/snap.mjs "shot=0&t=3&w=480&h=270&spp=1&q=preview&modules=terrain,sanctuary&smap=512&probeSize=128" out/sanctuary.png
 ```
 
-The original production used GPU-backed Chromium, checkpointed 120-frame ranges and verified encoded frame counts. Use the assembler to join compatible segments. Linux NVIDIA Colab requires hardware WebGL preflight; CHROME and ANGLE override browser discovery and backend.
+[Rendering guide](docs/DEVELOPMENT.md) · [Scene architecture](docs/ARCHITECTURE.md) · [Original V13 source](https://github.com/mtsk-studio/verdant-reliquary/tree/v13-64k) · [Production checksums](docs/PROVENANCE.json)
 
 ## Cinematic sequence
 
@@ -108,15 +104,12 @@ The original production used GPU-backed Chromium, checkpointed 120-frame ranges 
 | 09 | 56–63 s | Beneath the Canopy |
 | 10 | 63–70 s | The Lost World |
 
-## Architecture
+## Want to make your own?
 
-Ten world systems are assembled from specialized procedural modules, including terrain, hydrology, masonry, sanctuary, ruins, reliquary, vegetation, roots, artifacts, wildlife and atmosphere. Deterministic seeds, shared spatial anchors, PBR shader extensions, local environment probes, temporal sampling and cinematic optics unite the interactive and offline render pipelines.
+Start with the [techniques handbook](Verdant_Techniques/techniques.md) for procedural geometry, materials, lighting and camera design. The [world-building prompt](Verdant_Techniques/prompt.md) turns those techniques into questions about your own setting, visual style and hardware.
 
-- [Architecture](docs/ARCHITECTURE.md)
-- [Development](docs/DEVELOPMENT.md)
-- [Production provenance](docs/PROVENANCE.json)
-- [Credits](CREDITS.md)
+The [frame audit](Verdant_Techniques/Frame_Audit/) covers frames 0–1,319 of the 1,680-frame film. It includes contact sheets, measurements and flagged frames for inspection.
 
-## License
+## Credits and license
 
-MIT-licensed source, with technical attribution to Golden Temple by Leon Lin. You may use and modify your own copies under the license. This is a read-only source publication and does not accept contributions.
+The rendering framework adapts work from Leon Lin’s [Golden Temple](https://github.com/Leonxlnx/golden-temple). See [credits and attribution](CREDITS.md) and the [MIT license](LICENSE).

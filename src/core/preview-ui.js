@@ -20,8 +20,20 @@ export function createPreviewUI({shots,names,quality,width,height,onShot,onTime,
  for(const name of names){const l=el('label','',modulePanel),input=el('input','',l);input.type='checkbox';input.checked=!new URLSearchParams(location.search).has('modules')||new URLSearchParams(location.search).get('modules').split(',').includes(name);l.append(document.createTextNode(name));checks.push([name,input]);}
  const apply=el('button','Rebuild with settings');apply.onclick=()=>{const q=new URLSearchParams(location.search);q.set('mode','dev');q.set('q',profile.value);const [w,h]=res.value.split('x');q.set('w',w);q.set('h',h);q.set('modules',checks.filter(a=>a[1].checked).map(a=>a[0]).join(','));q.delete('shot');q.delete('t');location.search=q.toString();};
  const report=el('pre','');const camera=el('pre','');
- const copy=el('button','Copy camera coordinates');copy.onclick=()=>navigator.clipboard?.writeText(cam());
+ const copy=el('button','Copy camera coordinates');
+ const feedback=el('small','');
+ feedback.setAttribute('role','status');
+ async function copyCamera(){
+   const coordinates=cam();
+   try {
+     await navigator.clipboard.writeText(coordinates);
+     feedback.textContent='Camera coordinates copied.';
+   } catch {
+     feedback.textContent='Copy manually: '+coordinates;
+   }
+ }
+ copy.onclick=copyCamera;
  const errors=el('pre','');errors.className='errors';
  document.body.append(root);
- return {refresh({shotIndex,t,playing}){shot.value=String(shotIndex);time.value=t;time.disabled=shotIndex<0;play.textContent=playing?'Pause':'Play';const x=stats();report.textContent=JSON.stringify(x,null,2);camera.textContent=cam();errors.textContent=window.__ERROR||'';}};
+ return {copyCamera,refresh({shotIndex,t,playing}){shot.value=String(shotIndex);time.value=t;time.disabled=shotIndex<0;play.textContent=playing?'Pause':'Play';const x=stats();report.textContent=JSON.stringify(x,null,2);camera.textContent=cam();errors.textContent=window.__ERROR||'';}};
 }

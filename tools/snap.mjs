@@ -29,7 +29,11 @@ for (let i = 0; i < args.length; i++) {
   else if (base === null) base = a;
   else if (!views.length) views.push({ q: '', out: a });
 }
-if (base === null) { console.error('usage: node tools/snap.mjs "<query>" out.png | --view "<q>" out.png ...'); process.exit(1); }
+if (base === null || !views.length || views.some(v => !v.out?.trim() || v.out.startsWith('--')) ||
+    !Number.isFinite(timeout) || timeout <= 0) {
+  console.error('usage: node tools/snap.mjs "<query>" (out.png | --view "<q>" out.png ...) [--timeout seconds]');
+  process.exit(1);
+}
 const bq = new URLSearchParams(base);
 const W = +bq.get('w') || 1280, H = +bq.get('h') || 720;
 if (!bq.has('mode')) bq.set('mode', 'still');

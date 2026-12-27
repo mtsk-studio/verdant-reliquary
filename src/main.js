@@ -260,7 +260,7 @@ async function main() {
   const built = await buildWorld(names);
   status('capturing environment...');
 
-  // sky-light attenuation volumes (interiors, under roofs) ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â must be set before the first render
+  // Set interior sky attenuation volumes before the first render.
   const vols = [];
 
   for (const r of Object.values(built)) if (r.ambientVolumes) vols.push(...r.ambientVolumes);
@@ -390,38 +390,59 @@ async function runRender() {
 }
 
 function runDev() {
+  status('');
+  document.body.classList.add('preview');
+  canvas.style.width = canvas.style.height = '100%';
   const hud = document.getElementById('hud');
   const controls = new OrbitControls(camera, canvas);
   const c0 = Q.has('cam') ? explicitCamera() : evalShot(9, 6.5);
   applyCamera(camera, c0);
   controls.target.copy(c0.look);
   controls.update();
-  let playing = Q.has('play'), shot = -1, tLocal = 0, last = performance.now();
-    const free = { focal: c0.focal||35 };
+  const requested = Number(Q.get('shot'));
+  let shot = Number.isInteger(requested) && requested >= 0 && requested < SHOTS.length &&
+    (Q.has('shot') || Q.has('play')) ? requested : -1;
+  let playing = shot >= 0 && Q.has('play');
+  let tLocal = shot < 0 ? 0 : THREE.MathUtils.clamp(Number(Q.get('t')) || 0, 0, SHOT_DUR);
+  let last = performance.now(), lastFrameMs = 0, uiTick = -Infinity, frame = 0;
+  const free = { focal: c0.focal || 35 };
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(loop);
+  }
+  function seek(index, time, play) {
+    shot = index;
+    tLocal = time;
+    playing = play && shot >= 0;
+    controls.enabled = shot < 0;
+    last = performance.now();
+    uiTick = -Infinity;
+    schedule();
+  }
+  const selectShot = i => seek(i, 0, i >= 0);
+  const toggle = () => shot < 0 ? selectShot(0) : seek(shot, tLocal, !playing);
   const ui=createPreviewUI({
     shots:SHOTS,names:ALL_MODULES,quality:QUALITY,width:W,height:H,
-    onShot:i=>{shot=i;tLocal=0;playing=i>=0;controls.enabled=i<0;},
-    onTime:t=>{if(shot<0)shot=0;tLocal=t;playing=false;},
-    onPlay:()=>{if(shot<0){shot=0;tLocal=0;}playing=!playing;},
-    onOrbit:()=>{shot=-1;playing=false;controls.enabled=true;},
+    onShot:selectShot,
+    onTime:t=>seek(shot,t,false),
+    onPlay:toggle,
+    onOrbit:()=>selectShot(-1),
     stats:()=>({gpu:window.__info?.gpu,sceneTriangles:window.__info?.tris,drawCalls:window.__frameStats?.calls,submittedTriangles:window.__frameStats?.triangles,geometryMB:Math.round((window.__info?.geometryBytes||0)/1048576),textures:window.__frameStats?.textures,frameMs:Math.round(lastFrameMs)}),
     cam:()=> 'cam='+camera.position.toArray().map(x=>x.toFixed(2)).join(',')+'&look='+controls.target.toArray().map(x=>x.toFixed(2)).join(',')
   });
-  let lastFrameMs=0,uiTick=0;
-  window.addEventListener('keydown', (e) => {
-    if (e.key >= '0' && e.key <= '9') { shot = (+e.key + 9) % 10; tLocal = 0; playing = true; }
-    if (e.key === ' ') playing = !playing;
-    if (e.key === 'f') { shot = -1; playing = false; }
-    if (e.key === 'c') {
-      const s = `cam=${camera.position.toArray().map((v) => v.toFixed(2))}&look=${controls.target.toArray().map((v) => v.toFixed(2))}`;
-      console.log(s); navigator.clipboard?.writeText(s);
-    }
+  window.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey ||
+        e.target.closest?.('input, select, button, summary, [contenteditable]')) return;
+    if (/^[0-9]$/.test(e.key)) selectShot((+e.key + 9) % 10);
+    if (e.key === ' ') { e.preventDefault(); toggle(); }
+    if (e.key === 'f') selectShot(-1);
+    if (e.key === 'c') ui.copyCamera();
   });
-  window.__READY = true;
+  canvas.addEventListener('webglcontextrestored', schedule);
   function loop() {
+    frame = 0;
     const now = performance.now();
     const dt = Math.min((now - last) / 1000, 0.1); last = now;
-    if (playing && shot >= 0) { tLocal += dt; if (tLocal > SHOT_DUR) { shot = (shot + 1) % SHOTS.length; tLocal = 0; } }
+    if (playing && shot >= 0) { tLocal += dt; if (tLocal >= SHOT_DUR) { shot = (shot + 1) % SHOTS.length; tLocal -= SHOT_DUR; } }
     controls.enabled=shot<0; const frameStart=performance.now();
     if (shot >= 0) {
       const T = shot * SHOT_DUR + tLocal;
@@ -434,9 +455,11 @@ function runDev() {
     }
     if (hud) hud.textContent = shot >= 0 ? `shot ${shot + 1}/10  ${SHOTS[shot].name}  t=${tLocal.toFixed(2)}` : 'free cam (keys 1-0 play shots, space pause, c copy cam)';
     lastFrameMs=performance.now()-frameStart; if(now-uiTick>250){ui.refresh({shotIndex:shot,t:tLocal,playing});uiTick=now;}
-    requestAnimationFrame(loop);
+    // A paused shot is static. Redraw on input instead of every display frame.
+    if (playing || shot < 0) schedule();
   }
   loop();
+  window.__READY = true;
 }
 
-main().catch((e) => { console.error('[fatal]', e.stack || e); window.__ERROR = String(e); window.__READY = true; });
+main().catch(e => { console.error('[fatal]', e.stack || e); window.previewFailure(e.message || e); });
