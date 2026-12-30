@@ -1,3 +1,7 @@
+<a href="https://github.com/mtsk-studio">
+  <img src="https://raw.githubusercontent.com/mtsk-studio/mtsk-studio/main/assets/verdant-reliquary-cover-v3.png" width="100%" alt="03 / MTSK Studio — The Verdant Reliquary · Rainforest sanctuary">
+</a>
+
 # The Verdant Reliquary
 
 A 70-second journey through a fictional rainforest sanctuary, built in Three.js by [MTSK Studio](https://github.com/mtsk-studio).
